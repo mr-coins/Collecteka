@@ -2,7 +2,7 @@ import {findText} from './discover.js'
 import catalog,{asset,loadArchive} from './runtime.js'
 import patterns from './patterns.json'
 import {objectBox,compareLibrary,rankScans,tokens,duplicates,alternative} from './vision.js'
-import {nanoStatus,localVision} from './intelligence.js'
+import {askAI} from './intelligence.js'
 import {fingerprint} from './fingerprint.js'
 
 export const cats=['Все','Монеты','Банкноты','Марки','Часы','Карточки','Медали','Ордена','Жетоны','Значки','Антиквариат','Другое']
@@ -74,11 +74,11 @@ async function lettering(frames,signal){
   signal.throwIfAborted()
   await w.setParameters({tessedit_pageseg_mode:'11'})
   let lines=[]
-  for(const f of frames.slice(0,4)){
+  for(const f of frames.slice(0,2)){
    signal.throwIfAborted()
    const data=(await w.recognize(frame(f,1100),{},{text:true,blocks:true})).data
    const words=data.blocks?.flatMap(b=>b.paragraphs.flatMap(p=>p.lines.flatMap(l=>l.words)))||[]
-   lines.push(words.length?words.filter(x=>x.confidence>=42).map(x=>x.text).join(' '):data.confidence>50?data.text:'')
+   lines.push(words.length?words.filter(x=>x.confidence>=54&&tokens(x.text).length).map(x=>x.text).join(' '):data.confidence>65?data.text:'')
   }
   return lines.join(' ').trim().slice(0,600)
  }finally{signal.removeEventListener('abort',cancel);cancel()}
@@ -125,8 +125,7 @@ export async function match(frames,report,cat,signal,items=[]){
  report('Выделяем предмет на фото')
  const preload=Promise.all([
   timeout(loadArchive(),7500).catch(()=>0),
-  timeout(fetch(asset('reference-archive.json')).then(r=>r.json()),6000).catch(()=>({})),
-  nanoStatus()
+  timeout(fetch(asset('reference-archive.json')).then(r=>r.json()),6000).catch(()=>({}))
  ])
  const objects=[],samples=new Set()
  for(const f of frames){
@@ -136,7 +135,7 @@ export async function match(frames,report,cat,signal,items=[]){
   objects.push(crop)
   for(const key of signatures(f,crop))samples.add(key)
  }
- const [archive,more,nano]=await preload
+ const [archive,more]=await preload
  signal.throwIfAborted()
  const refs={...patterns,...more}
  const rows=cat?catalog.filter(r=>r.cat===cat):catalog
@@ -146,20 +145,30 @@ export async function match(frames,report,cat,signal,items=[]){
  report('Сравниваем с эталонами · '+coverage.images)
  const visuals=compareLibrary([...samples],selected)
  const other=alternative(catalog,cat,visuals)
- let results=rankScans(rows,'',visuals),letters='',failed=false,ai=null,tried=false
+ let results=rankScans(rows,'',visuals),letters='',failed=false,ai=null,aiFailed=false
  const strong=results[0]?.visual>=.9
  const focused=await Promise.all(objects.slice(0,2).map(c=>compress(frame(c,1050))))
+ if(samples.size){
+  report('Готовим анализ')
+  try{ai=await askAI(objects.slice(0,8),asset('ai-worker.js'),report,signal)}
+  catch{signal.throwIfAborted();aiFailed=true}
+ }
  if(!other&&!strong&&samples.size&&!personal.ids.length){
-  report('Читаем надписи · '+coverage.records.toLocaleString('ru')+' записей')
+  report('Читаем надписи')
   const controller=new AbortController()
-  try{letters=await timeout(lettering(objects,AbortSignal.any([signal,controller.signal])),17000)}catch{failed=true}
+  try{letters=await timeout(lettering(objects,AbortSignal.any([signal,controller.signal])),14000)}catch{failed=true}
   finally{controller.abort()}
   signal.throwIfAborted()
-  if(nano==='available'){
-   tried=true;report('Gemini Nano · анализ на устройстве')
-   try{ai=await localVision(focused,signal)}catch{}
-  }
-  results=rankScans(rows,[letters,ai?.title,ai?.year,ai?.legend].join(' '),visuals)
+  report('Проверяем по каталогу')
+  results=rankScans(rows,letters,visuals)
  }
- return {other,duplicates:personal.ids,letters:tokens(letters).length?letters:'',failed,results,coverage,strong,nano,ai,tried,focused,blank:!samples.size}
+ const group=cat||ai?.cat
+ const nearby=[]
+ for(const item of ai?.near||[]){
+  const r=rows.find(x=>x.id===item.id)
+  if(!r||group&&r.cat!==group||results.some(x=>x.r.id===r.id))continue
+  nearby.push(r)
+  if(nearby.length===3)break
+ }
+ return {other,duplicates:personal.ids,letters:tokens(letters).length>=2?letters:'',failed,results,coverage,strong,ai,aiFailed,nearby,focused,blank:!samples.size}
 }

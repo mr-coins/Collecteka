@@ -4,8 +4,9 @@ import {readFileSync} from 'node:fs'
 import {unzipSync} from 'fflate'
 import {museum} from './editions.js'
 import {objectBox,compareLibrary,rankScans} from './vision.js'
-import {measure} from './references.js'
-import {nanoStatus,readAnswer,localVision,sources} from './intelligence.js'
+import {buildEncoder,measure} from './references.js'
+import {interpret,pack,unpack,tensor} from './neural.js'
+import {sources,askAI} from './intelligence.js'
 const rows=JSON.parse(readFileSync('catalog.json'))
 const archive=JSON.parse(new TextDecoder().decode(unzipSync(readFileSync('museum.zip'))['museum.json'])).map(museum)
 test('OCR includes museum rows, a date or generic word alone cannot identify an item',()=>{
@@ -32,19 +33,32 @@ test('Index builder shares fingerprints with client. Malformed entries are ignor
  assert.equal(scores.get('m'),1);assert.equal(scores.has('broken'),false)
  assert.equal(rankScans(rows,'',scores)[0].r.id,'m')
 })
-test('Model is optional. Ignore hallucinated valuations and missing fields.',async()=>{
- assert.equal(await nanoStatus(),'unavailable')
- assert.throws(()=>readAnswer('{"title":"unknown"}'))
- assert.equal(readAnswer('{"title":"Sovereign","price":"100"}').price,undefined)
+test('Real local inference identifies a coin without a catalogue, then ranks a known example',async()=>{
+ const model=unzipSync(readFileSync('ai-model.zip'))
+ const load=k=>JSON.parse(new TextDecoder().decode(model[k+'.vectors.json']))
+ const encoder=await buildEncoder(model['vision.onnx'])
+ try{
+  const input=unzipSync(readFileSync('assets.zip'),{filter:x=>x.name==='m.webp'})['m.webp']
+  const image=unpack(await encoder.descriptor(input))
+  const classify=idx=>interpret([image],load('labelmap'),load('motifs'),idx)
+  assert.equal(classify({}).cat,1)
+  assert.equal(classify({}).title,'Монета')
+  const {near,count}=classify({bad:'invalid',m:pack(image)})
+  assert.equal(count,1)
+  assert.equal(near[0].id,'m')
+  assert.ok(near[0].score>.99)
+ }finally{await encoder.close()}
 })
-test('Browser model receives up to two images and releases resources',async()=>{
- let ended=false
- globalThis.LanguageModel={availability:async()=>'available',create:async()=>({destroy(){ended=true},prompt:async q=>{
-  assert.equal(q[0].content.filter(x=>x.type==='image').length,2)
-  return '{"title":"Morgan"}'
- }})}
- try{assert.equal((await localVision([1,2,3],new AbortController().signal)).title,'Morgan');assert.ok(ended)}
- finally{delete globalThis.LanguageModel}
+test('Invalid frame, invalid descriptors, no confident answer and cancelled recognition',async()=>{
+ assert.throws(()=>tensor([]))
+ assert.throws(()=>unpack('bad'))
+ const x=Float32Array.from({length:512},(_,i)=>i===0?1:0)
+ const none=interpret([x],[[0,'Другое',pack(x)],[1,'Монета',pack(x.map(v=>-v))]],[])
+ assert.equal(none.title,'')
+ assert.equal(none.near.length,0)
+ const abort=new AbortController()
+ abort.abort()
+ await assert.rejects(askAI([],null,null,abort.signal),{name:'AbortError'})
 })
 test('External lookup forwards only typed text and uses stable article IDs',async()=>{
  const previous=globalThis.fetch

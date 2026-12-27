@@ -1,6 +1,6 @@
 {
  "name": "collecteka",
- "version": "0.3.0-dev.3",
+ "version": "0.3.0-dev.4",
  "private": true,
  "type": "module",
  "engines": {
@@ -15,6 +15,7 @@
  },
  "dependencies": {
   "lucide-react": "1.31.0",
+  "onnxruntime-web": "1.22.0",
   "react": "19.2.6",
   "react-dom": "19.2.6"
  },

@@ -57,8 +57,8 @@ export function GroupForm({book,save,existing,after}){
   const group={id:existing?.id||crypto.randomUUID(),name,required:split(values.tags)}
   save({...book,items:book.items.map(v=>v.group===group.id?{...v,tags:[...new Set([...v.tags,...group.required])]}:v),groups:existing?book.groups.map(g=>g.id===existing.id?group:g):[...book.groups,group]},()=>after(group.id))
  }}>
- <label>Название<input name="name" required pattern=".*\S.*" maxLength={64} defaultValue={existing?.name} placeholder="Например, Австро-Венгрия"/></label>
- <label>Общие теги<input name="tags" maxLength={250} defaultValue={existing?.required.join(', ')} placeholder="Австрия, XIX век"/></label>
+ <label>Название<input name="name" required pattern=".*\S.*" maxLength={64} defaultValue={existing?.name} placeholder="Название коллекции"/></label>
+ <label>Общие теги<input name="tags" maxLength={250} defaultValue={existing?.required.join(', ')} placeholder="Теги через запятую"/></label>
  <small>Укажите обязательные для этой коллекции теги через запятую. Они добавятся ко всем её предметам.</small>
  <button className="btn primary">{existing?'Сохранить':'Создать коллекцию'}</button>
  {existing&&!book.items.some(v=>v.group===existing.id)&&<button className="link danger" type="button" onClick={()=>{if(confirm('Удалить пустую коллекцию?'))save({...book,groups:book.groups.filter(g=>g.id!==existing.id)},()=>after(''))}}>Удалить пустую коллекцию</button>}</form>
@@ -108,7 +108,7 @@ export function ItemForm({r,book,save,notify,guest,group,after,remove}){
  <label>Коллекция<select value={gid} onChange={e=>select(e.target.value)}>{book.groups.map(g=><option key={g.id} value={g.id}>{g.name}</option>)}<option value="new">+ Новая коллекция</option></select></label></div>
  {gid==='new'&&<label>Название коллекции<input name="group" required defaultValue={!book.groups.length?'Моя коллекция':''} placeholder="Введите название" maxLength={64}/></label>}
  {required.length>0&&<small>Общие теги · {required.join(', ')}</small>}
- <label>Ваши теги<input name="tags" maxLength={280} placeholder="Например, животные, серебро" defaultValue={old?.tags.filter(v=>!required.includes(v)).join(', ')}/></label>
+ <label>Ваши теги<input name="tags" maxLength={280} placeholder="Теги через запятую" defaultValue={old?.tags.filter(v=>!required.includes(v)).join(', ')}/></label>
  <details open={!!old}><summary>Описание и личная оценка</summary>
  <div className="stack"><div className="fields"><label>Страна<input name="place" maxLength={64} defaultValue={r.place}/></label><label>Год или период<input name="year" maxLength={48} defaultValue={r.year}/></label></div>
  <label>Состояние и детали<textarea name="memo" placeholder={hints[cat]} defaultValue={old?.memo??r.memo} maxLength={1500}/></label>

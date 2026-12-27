@@ -21,7 +21,7 @@ const blank={items:[],groups:[],fav:[],profile:{}}
 const feeds=[['all','Подборка',Compass],['hot','Горячее',Flame],['comments','Обсуждаемые',MessagesSquare],['cost','Самые дорогие',TrendingUp],['ads','Объявления',Tags]]
 const feedHints={hot:'По активности за неделю. У свежих сообщений больше вес.',comments:'По числу реальных комментариев в недавней ленте.',cost:'По самой высокой цене продажи в каждой валюте. Это результаты торгов, а не оценка вашего экземпляра.',ads:'Поиск и обмен из недавних публикаций сообщества.'}
 const themes=['neutral','light','night']
-const titles={settings:'Настройки',profile:'Мой профиль',scan:'Распознавание',matches:'Результат поиска',detail:'Карточка предмета',group:'Новая коллекция',item:'В коллекцию',filters:'Фильтры',categories:'Категории',talk:'Обсуждение',feeds:'Подборки каталога'}
+const titles={settings:'Настройки',profile:'Мой профиль',scan:'Распознавание',matches:'Результат',detail:'Карточка предмета',group:'Новая коллекция',item:'В коллекцию',filters:'Фильтры',categories:'Категории',talk:'Обсуждение',feeds:'Подборки каталога'}
 const listing=(item)=>({...byId(item.ref),...item,id:item.ref||item.id,item,img:item.photos?.length?photo(item.photos[0]):byId(item.ref)?.img})
 const price=r=>r.item?.value!=null?amount(r.item.value,r.item.currency):range(r)
 const line=r=>[r.place,r.year].filter(Boolean).join(' · ')||cats[r.cat]
@@ -81,6 +81,13 @@ export default function Collecteka(){
  const [draft,write]=useState(''),[scope,rangeScope]=useState(8)
  const club=useCommunity(),counts=stats(club.posts)
  const tray=useRef(null)
+ const [lookupVisible,setVisible]=useState(true)
+ useEffect(()=>{
+  if(page!==0||!tray.current||!window.IntersectionObserver)return
+  const observer=new IntersectionObserver(([e])=>setVisible(e.isIntersecting),{rootMargin:'-55px 0px 0px'})
+  observer.observe(tray.current)
+  return ()=>observer.disconnect()
+ },[page])
  useEffect(()=>{more(24)},[q,cat,group,page,filter,feed])
  useEffect(()=>{
   const measure=()=>rangeScope(window.innerWidth>1290?9:window.innerWidth>1090?7:window.innerWidth>900?6:window.innerWidth>710?5:window.innerWidth>530?4:window.innerWidth>349?3:2)
@@ -139,7 +146,7 @@ export default function Collecteka(){
   boot()
   function key(e){
    if(e.key==='/'&&!document.querySelector('dialog[open]')&&!['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)){
-    e.preventDefault();expand(true);requestAnimationFrame(()=>query.current?.focus())
+    e.preventDefault();focusSearch()
    }
   }
   document.addEventListener('keydown',key)
@@ -173,6 +180,14 @@ export default function Collecteka(){
   save({...book,fav:was?book.fav.filter(v=>v!==id):[...book.fav,id]},()=>{},was?'Закладка удалена':'В закладках · Коллекции')
  }
  function reset(){type('');write('');select(0);sort(noFilter);chooseFeed('all')}
+ function focusSearch(){
+  if(tray.current){
+   tray.current.scrollIntoView({block:'start'})
+   tray.current.querySelector('input').focus({preventScroll:true})
+  }else{
+   expand(true);requestAnimationFrame(()=>query.current?.focus())
+  }
+ }
  function searchNow(value){
   const target=value.trim()
   if(page)go(0)
@@ -239,31 +254,30 @@ export default function Collecteka(){
  <button className="brand" onClick={()=>go(0)}><img src={asset('favicon.svg')} alt=""/>Collecteka{dev&&<span style={{fontSize:10,letterSpacing:1,color:"var(--accent)",border:"1px solid",padding:"3px 5px",borderRadius:5}}>DEV</span>}</button>
  <nav>{pages.map((p,i)=><button key={p} aria-current={i===page?'page':undefined} onClick={()=>go(i)}>{p}</button>)}</nav>
  <div className="tools">
- <div className={'search '+(mobile?'expanded':'')}><Search/><input type="text" ref={query} placeholder={page===2?'Найти тему':'Поиск'} aria-label="Поиск" value={q} onChange={e=>{type(e.target.value);if(!page){chooseFeed('all');write(e.target.value)}}} onKeyDown={e=>{if(e.key==='Escape')clear();if(e.key==='Enter'){e.currentTarget.blur();window.scrollTo(0,0)}}}/>
- {q||mobile?iconBtn('Очистить',clear,<X/>):<kbd>/</kbd>}</div>
- {iconBtn('Поиск',()=>{expand(true);requestAnimationFrame(()=>query.current?.focus())},<Search/>,'mob')}
+ {mobile&&page!==0?<div className="search expanded"><Search/>
+ <input type="text" ref={query} placeholder={page===2?'Тема обсуждения':'Название или тег'} aria-label="Поиск" value={q} onChange={e=>type(e.target.value)} onKeyDown={e=>{if(e.key==='Escape')clear();if(e.key==='Enter'){e.currentTarget.blur();window.scrollTo(0,0)}}}/>
+ {iconBtn('Очистить',clear,<X/>)}</div>:(page!==0||!lookupVisible)&&iconBtn('Поиск',focusSearch,<Search/>)}
  {iconBtn('Настройки',()=>manager('settings'),<Cog/>)}
  {iconBtn('Мой профиль',profile,book.profile.name?book.profile.name[0].toUpperCase():<UserRound/>,'avatar')}
  </div></div></header>
  <main className="wrapPage">
  {!page&&!q&&!cat&&feed==='all'&&!filtered&&<section className={'hero '+(drag?'drag':'')} onDragOver={e=>{e.preventDefault();hover(true)}} onDragLeave={()=>hover(false)} onDrop={e=>{e.preventDefault();hover(false);if(e.dataTransfer.files.length)scan('upload',[...e.dataTransfer.files])}}>
  <h1>{drag?'Отпустите файлы':'Что у вас в руках?'}</h1>
- <p>Узнайте историю и стоимость предмета по фото или видео. Создайте свою коллекцию.</p>
+ <p>История и стоимость по фото или видео</p>
  <div className="row heroActions"><button className="btn primary" onClick={()=>scan()}><ScanLine/>Сканировать</button>
  <button className="btn light" onClick={()=>picker.current.click()}><Upload/>Загрузить</button></div>
  </section>}
  {!page&&<div className="lookup" ref={tray}>
- <form role="search" className="lookupField" onSubmit={e=>{e.preventDefault();searchNow(draft)}}><Search/>
- <input aria-label="Искать во всём каталоге" placeholder={scope<=3?"Название, страна или год":"Название, страна, год или надпись"} value={draft} onChange={e=>write(e.target.value)} onKeyDown={e=>{if(e.key==='Escape')reset()}}/>
+ <form role="search" className="lookupField" onSubmit={e=>{e.preventDefault();searchNow(draft)}}>
+ <input aria-label="Искать во всём каталоге" placeholder="Название, год или надпись" value={draft} onChange={e=>write(e.target.value)} onKeyDown={e=>{if(e.key==='Escape')reset()}}/>
  {draft&&<button className="icon" type="button" aria-label="Стереть запрос" onClick={reset}><X/></button>}
- <button className="btn primary" type="submit">Найти</button></form>
- {!cat&&!q&&!filtered&&feed==='all'&&<div className="quick"><span>Например</span>{['Древний Рим','Omega','Австро-Венгрия','Птицы'].map(x=><button key={x} onClick={()=>searchNow(x)}>{x}</button>)}</div>}
+ <button className="btn primary lookupSubmit" type="submit" aria-label="Найти" title="Найти"><Search/></button></form>
  </div>}
  <input ref={picker} type="file" accept="image/*,video/*" multiple hidden onChange={e=>{if(e.target.files?.length)scan('upload',[...e.target.files]);e.target.value=''}}/>
- <section className="titlebar"><div className="row catalogueTitle"><h2>{q?'Поиск':pages[page]}</h2>{page!==2&&<small className="total">{rows.length.toLocaleString('ru')}</small>}</div>
- {!page&&<div className="feeds" aria-label="Подборки каталога">{feeds.map(([k,name,Icon])=><button key={k} className="desktopFeed" aria-pressed={feed===k} onClick={()=>{chooseFeed(k);sort({...filter,sort:'default'})}}><Icon/>{name}</button>)}<button className="compactFeed" onClick={()=>manager('feeds')}><SlidersHorizontal/>{feeds.find(x=>x[0]===feed)[1]}<ChevronDown/></button></div>}
+ <section className="titlebar"><div className="row catalogueTitle"><h2>{q?'Результаты':pages[page]}</h2>{page!==2&&<small className="total">{rows.length.toLocaleString('ru')}</small>}</div>
+ {!page&&<div className="feeds" aria-label="Подборки каталога">{feeds.map(([k,name,Icon])=><button key={k} className="desktopFeed" aria-pressed={feed===k} onClick={()=>{chooseFeed(k);sort({...filter,sort:'default'})}}><Icon/>{name}</button>)}<button className="compactFeed" aria-label={'Подборки каталога · '+feeds.find(x=>x[0]===feed)[1]} onClick={()=>manager('feeds')}><span>{feed==='all'?q?'Результаты':'Каталог':feeds.find(x=>x[0]===feed)[1]}</span><ChevronDown/>{feed==='all'&&<small className="total">{rows.length.toLocaleString('ru')}</small>}</button></div>}
  <div className="row">{page===1&&<>{iconBtn('Добавить по фото',()=>scan(),<ScanLine/>,'desktop')}<button className="btn primary" onClick={()=>edit({})}><Plus/>Предмет</button></>}
- {page!==2&&<><button className={'btn flat '+(filtered?'active':'')} aria-label="Фильтры" onClick={()=>manager('filters')}><SlidersHorizontal/><span>Фильтры</span></button>
+ {page!==2&&<><button className={'btn flat '+(filtered?'active':'')} aria-label="Фильтры" title="Фильтры" onClick={()=>manager('filters')}><SlidersHorizontal/></button>
  <div className="seg view">{[LayoutGrid,List].map((Icon,i)=><button key={i} className={view===i?'on':''} aria-label={i?'Список':'Сетка'} aria-pressed={view===i} onClick={()=>{layout(i);localStorage.setItem(channelKey('cole-layout'),i)}}><Icon/></button>)}</div></>}</div></section>
  {page===1&&<><div className="scroller"><button className={'chip '+(!group?'chosen':'')} onClick={()=>go(1)}>Все · {book.items.length}</button>
  <button className={'chip '+(starred?'chosen':'')} onClick={()=>go(1,'fav')}><Bookmark/>Закладки · {book.fav.length}</button>

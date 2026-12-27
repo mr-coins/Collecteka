@@ -1,5 +1,5 @@
 import React,{useRef,useState,useEffect} from 'react'
-import {Camera,Check,ImagePlus,SwitchCamera,Flashlight,Sun,ZoomIn,X,ScanLine,LoaderCircle,Video,Smartphone} from 'lucide-react'
+import {Camera,Check,ImagePlus,SwitchCamera,Flashlight,Sun,ZoomIn,X,Sparkles,LoaderCircle,Video,Smartphone} from 'lucide-react'
 import {frame,compress,readFrame,match,cats,hints} from './match.js'
 
 import CameraHelp from './CameraHelp.jsx'
@@ -14,8 +14,9 @@ export default function Scanner({sample,items,onResult,initial,mode,notify,launc
  const feed=useRef(),media=useRef(),rec=useRef(),urls=useRef([]),timer=useRef(),active=useRef(true),native=useRef(),upload=useRef()
  const [live,show]=useState(mode==='live'),[side,flip]=useState('environment')
  const [movie,toggle]=useState(launch?.movie||false),[record,setRecord]=useState(false),[secs,tick]=useState(0),[cat,choose]=useState(launch?.cat||0)
- const [tiles,change]=useState([]),[busy,report]=useState(''),[caps,setCaps]=useState({}),[torch,light]=useState(false)
+ const [tiles,change]=useState([]),[busy,setBusy]=useState(null),[caps,setCaps]=useState({}),[torch,light]=useState(false)
  const [focus,setFocus]=useState(null),[lighting,hint]=useState('')
+ const report=(label,percent)=>setBusy(label?{label,percent}:null)
  const selected=tiles.filter(t=>t.on)
  function add(batch){
   const accepted=Array.from(batch).filter(f=>/^(image|video)\//.test(f.type)&&f.size<=125e6)
@@ -94,11 +95,11 @@ export default function Scanner({sample,items,onResult,initial,mode,notify,launc
  const analysis=useRef(null)
  useEffect(()=>()=>analysis.current?.abort(),[])
  async function submit(){
-  if(!selected.length)return
+  if(!selected.length||busy)return
   try{
    let frames=[]
    for(let i=0;i<selected.length;i++){
-    report('Обрабатываем файл '+(i+1)+' из '+selected.length)
+    report(selected.length>1?'Файл '+(i+1)+' из '+selected.length:'Готовим кадр')
     const tile=selected[i]
     frames.push(...await readFrame(tile.uri,tile.video))
     if(!active.current)return
@@ -120,12 +121,19 @@ export default function Scanner({sample,items,onResult,initial,mode,notify,launc
  function gallery(){upload.current?.click()}
  function resume(){passive.current=false;phaseChange('waiting');show(true)}
  return <div className="stack">
- {sample&&!busy&&<small>Пример из открытого каталога. Нажмите «Распознать» или замените кадр своим.</small>}
+
  <input hidden ref={native} type="file" accept={movie?'video/*':'image/*'} capture="environment" onChange={load}/>
  <input hidden ref={upload} type="file" accept="image/*,video/*" multiple onChange={load}/>
- {busy?<div className="empty"><LoaderCircle className="spin"/><h3>{busy}</h3><p>Обработка идёт на этом устройстве</p></div>:<>
+ {busy?<div className="analysisState" role="status" aria-live="polite">
+ <LoaderCircle className="spin"/><strong>{busy.label}{busy.percent!=null?' · '+busy.percent+'%':''}</strong>
+ <progress max="100" value={busy.percent} aria-label={busy.label}/>
+ </div>:<>
  <div className="row between wrap">
- <div className="seg">{['Фото','Видео'].map((t,i)=><button key={t} disabled={record} onClick={()=>toggle(!!i)} className={movie===!!i?'on':''}>{i?<Video/>:<Camera/>}{t}</button>)}</div>
+ {(live||!tiles.length)?<div className="seg">{['Фото','Видео'].map((t,i)=><button key={t} disabled={record} onClick={()=>toggle(!!i)} className={movie===!!i?'on':''}>{i?<Video/>:<Camera/>}{t}</button>)}</div>:<div className="row attachButtons">
+ <button className="icon" title="Открыть камеру" aria-label="Открыть камеру" onClick={resume}><Camera/></button>
+ {mobile&&<button className="icon" title="Системная камера" aria-label="Системная камера" onClick={take}><Smartphone/></button>}
+ <button className="icon" title="Добавить файл" aria-label="Добавить файл" onClick={gallery}><ImagePlus/></button>
+ </div>}
  <select className="slim" aria-label="Категория для съёмки" value={cat} onChange={e=>choose(+e.target.value)}>{cats.map((c,i)=><option key={c} value={i}>{i?c:'Авто'}</option>)}</select>
  </div>
  {live?<>{!ready&&<CameraHelp {...{phase,side,session,movie,cat,hasTiles:tiles.length>0,take,choose:gallery}}/>}
@@ -137,15 +145,15 @@ export default function Scanner({sample,items,onResult,initial,mode,notify,launc
  </>}</div>
  {['zoom','exposureCompensation'].map(k=>caps[k]?.max>caps[k]?.min&&<label className="row" key={k}>{k==='zoom'?<ZoomIn/>:<Sun/>}<input type="range" aria-label={k} min={caps[k].min} max={caps[k].max} step={caps[k].step||.1} defaultValue={media.current?.getVideoTracks()[0].getSettings()[k]} onChange={e=>adjust(k,+e.target.value)}/></label>)}
  </>:!tiles.length&&<button className="drop" onClick={()=>upload.current.click()}><ImagePlus/><strong>Выбрать фото или видео</strong>До 8 файлов одного предмета</button>}
- {(!live||ready)&&<small>{hints[cat]} {movie?'Из видео выберем кадры, звук не сохраняется.':''}</small>}
- <div className="row wrap cameraChoices">{!live&&<button className="btn" onClick={resume}><Camera/>Камера</button>}
+ {live&&ready&&cat>0&&<small>{hints[cat]} {movie?'Из видео выберем кадры, звук не сохраняется.':''}</small>}
+ {(live||!tiles.length)&&<div className="row wrap cameraChoices">{!live&&<button className="btn" onClick={resume}><Camera/>Камера</button>}
  {mobile&&!(live&&limited)&&<button disabled={record} className="btn" onClick={take}><Smartphone/>{movie?'Записать на телефон':'Системная камера'}</button>}
- {(!limited||!live||mobile)&&<button disabled={record} className="btn" onClick={gallery}><ImagePlus/>{mobile?'Галерея':'Выбрать файл'}</button>}</div>
- {tiles.length>0&&<><div className="thumbs">{tiles.map(t=><div className={'thumb '+(t.on?'chosen':'')} key={t.uri}>
- <button onClick={()=>change(tiles.map(v=>v===t?{...v,on:!v.on}:v))} aria-pressed={t.on} aria-label="Включить кадр в анализ">{t.video?<><video src={t.uri} muted playsInline/><Video/></>:<img src={t.uri} alt="Снимок"/>}{t.on&&<i><Check/></i>}</button>
+ {live&&(!limited||mobile)&&<button disabled={record} className="btn" onClick={gallery}><ImagePlus/>{mobile?'Галерея':'Выбрать файл'}</button>}</div>}
+ {sample&&!tiles.length&&<small>Выберите свой снимок.</small>}
+ {tiles.length>0&&<><div className={'thumbs '+(!live&&tiles.length===1?'singleShot':'')}>{tiles.map(t=><div className={'thumb '+(t.on?'chosen':'')} key={t.uri}>
+ <button onClick={()=>change(tiles.map(v=>v===t?{...v,on:!v.on}:v))} aria-pressed={t.on} aria-label="Включить кадр в анализ" disabled={tiles.length===1&&t.on}>{t.video?<><video src={t.uri} muted playsInline/><Video/></>:<img src={t.uri} alt="Снимок"/>}{t.on&&tiles.length>1&&<i><Check/></i>}</button>
  <button className="remove" aria-label="Убрать файл" onClick={()=>change(tiles.filter(v=>v!==t))}><X/></button>
  </div>)}</div>
- <button className="btn primary wide" disabled={!selected.length||record} onClick={submit}><ScanLine/>Распознать · {selected.length}</button></>}
- <small>Фото остаются на устройстве. Сравним рисунок и надписи с каталогом. Если Gemini Nano уже установлен и доступен, он поможет уточнить результат.</small>
+ <button className="btn primary wide" disabled={!selected.length||record} onClick={submit}><Sparkles/>Спросить ИИ</button></>}
  </>}</div>
 }

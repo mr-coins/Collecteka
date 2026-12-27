@@ -20,6 +20,16 @@ for(const size of [192,512]){
 writeFileSync(root+sep+"museum.json",unzipSync(readFileSync("museum.zip"))["museum.json"])
 writeFileSync('public/ocr/rus.traineddata',gunzipSync(readFileSync('node_modules/@tesseract.js-data/rus/4.0.0_best_int/rus.traineddata.gz')))
 writeFileSync('public/reference-archive.json','{}')
+const neural=unzipSync(readFileSync('ai-model.zip'))
+for(const f of ['labelmap.vectors.json','motifs.vectors.json'])writeFileSync(root+sep+f,neural[f])
+writeFileSync(root+sep+'vision-9463.onnx',neural['vision.onnx'])
+writeFileSync(root+sep+'ai-license.txt',neural['license.txt'])
+const ort='node_modules/onnxruntime-web/dist/'
+writeFileSync(root+sep+'ai-loader.js',readFileSync(ort+'ort-wasm-simd-threaded.mjs'))
+writeFileSync(root+sep+'ai-runtime.js',readFileSync(ort+'ort.wasm.bundle.min.mjs'))
+writeFileSync(root+sep+'ort-1.22.0.wasm',readFileSync(ort+'ort-wasm-simd-threaded.wasm'))
+for(const f of ['neural.js','ai-worker.js'])writeFileSync(root+sep+f,readFileSync(f))
+writeFileSync(root+sep+'neighbors.json','{}')
 const manifest=JSON.parse(readFileSync('public/manifest.webmanifest','utf8'))
 writeFileSync(root+sep+'version.json',JSON.stringify(build))
 if(dev){manifest.name='Collecteka Dev';manifest.short_name='Collecteka Dev'}

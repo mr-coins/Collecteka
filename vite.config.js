@@ -14,6 +14,7 @@ for(const size of [192,512]){
  const name=`icon-${size}.png`
  writeFileSync(root+sep+name,readFileSync(name))
 }
+writeFileSync(root+sep+"museum.json",unzipSync(readFileSync("museum.zip"))["museum.json"])
 const manifest=JSON.parse(readFileSync('public/manifest.webmanifest','utf8'))
 manifest.start_url=manifest.scope='./'
 for(const icon of manifest.icons)icon.src=icon.src.replace(/^\//,'')

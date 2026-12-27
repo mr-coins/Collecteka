@@ -1,10 +1,17 @@
+import editions,{enrich,museum} from './editions.js'
 import records from './catalog.json'
 
 // Use Vite's deployment base for both the local app and project subdirectories.
 export const onPages = import.meta.env.MODE === 'pages'
 export const base = import.meta.env.BASE_URL
 export const asset = path => base + path.replace(/^\/+/, '')
-export default records.map(r => r.img ? {...r,img:asset(r.img)} : r)
+const catalog=records.map(r=>enrich(r.img?{...r,img:asset(r.img)}:r)).concat(editions)
+export default catalog
+let pending
+export function loadArchive(){
+ if(!pending)pending=fetch(asset("museum.json")).then(r=>{if(!r.ok)throw Error();return r.json()}).then(rows=>{catalog.push(...rows.map(museum));return catalog.length}).catch(e=>{pending=null;throw e})
+ return pending
+}
 
 // Public Pages has no application server. Keep everything, including the
 // compressed photos, inside this origin. Reject stale writes from other tabs.
@@ -17,23 +24,23 @@ function openStore() {
   r.onblocked = ()=>reject(Error('Закройте другие вкладки Collecteka и повторите попытку'))
  })
 }
-export function deviceStore() {
+export function deviceStore(slot='personal') {
  let fallback=false, failed=false, current=0
- const key='collecteka-device-v1'
+ const key='collecteka-device-v1'+(slot==='personal'?'':'-'+slot)
  async function transact(book) {
   const db=await openStore()
   try{
    return await new Promise((resolve,reject)=>{
     const tx=db.transaction('collections',book?'readwrite':'readonly')
     const store=tx.objectStore('collections')
-    const get=store.get('personal')
+    const get=store.get(slot)
     let entry,conflict=false
     get.onsuccess=()=>{
      entry=get.result||{rev:0,book:null}
      if(!book)return
      if(current!==entry.rev){conflict=true;tx.abort();return}
      entry={rev:current+1,book}
-     store.put(entry,'personal')
+     store.put(entry,slot)
     }
     tx.oncomplete=()=>{current=entry.rev;resolve(entry.book)}
     tx.onabort=()=>reject(conflict?Error('В другой вкладке есть изменения. Обновите страницу.'):tx.error)

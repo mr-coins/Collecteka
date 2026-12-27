@@ -18,7 +18,7 @@ export function Shot({file,...props}){
  useEffect(()=>{const u=URL.createObjectURL(file);set(u);return ()=>URL.revokeObjectURL(u)},[file])
  return link?<img src={link} alt="Ваш кадр" {...props}/>:null
 }
-export function Profile({book,save,guest}){
+export function Profile({book,save,guest,account}){
  const p=book.profile
  const [links,edit]=useState(p.links||[])
  return <form className="stack" onSubmit={e=>{
@@ -26,7 +26,7 @@ export function Profile({book,save,guest}){
   const data=Object.fromEntries(new FormData(e.currentTarget))
   save({...book,profile:{name:data.name.trim(),bio:data.bio,shared:!!data.share,links:links.map(v=>v.trim()).filter(Boolean)}})
  }}>
- <div className="box stack"><strong>{onPages?'Профиль на этом устройстве':guest?'Гостевой профиль':p.name||'Коллекционер'}</strong><small>{onPages?'Профиль, коллекции и снимки хранятся только в этом браузере. В настройках можно выгрузить копию.':guest?'Сохранения остаются в этом браузере. Войдите для синхронизации и обсуждений.':'Коллекции и снимки видны только вам. Все поля ниже необязательны.'}</small>{!onPages&&guest&&signIn}</div>
+ <div className="box stack"><strong>{account?'Сведения профиля':onPages?'Гостевой профиль':guest?'Гостевой профиль':p.name||'Коллекционер'}</strong><small>{account?'Можно оставить все поля пустыми.':onPages?'Сохраните изменения перед подключением профиля.':guest?'Сохранения остаются в этом браузере. Войдите для синхронизации и обсуждений.':'Коллекции и снимки видны только вам. Все поля ниже необязательны.'}</small>{!onPages&&guest&&signIn}</div>
  <label>{onPages?"Имя":"Имя в обсуждениях"}<input name="name" placeholder="Коллекционер" maxLength={48} defaultValue={p.name}/></label>
  <label>О себе<textarea name="bio" rows={3} maxLength={420} defaultValue={p.bio} placeholder="Что вы собираете?"/></label>
  {links.map((v,i)=><div className="row" key={i}><input type="url" value={v} onChange={e=>edit(links.map((a,j)=>i===j?e.target.value:a))} pattern="https://.+" title="Начните с https://" placeholder="https://…" maxLength={512} aria-label="Контакт"/><button className="icon" type="button" aria-label="Убрать контакт" onClick={()=>edit(links.filter((_,j)=>j!==i))}><Trash2/></button></div>)}

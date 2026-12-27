@@ -1,12 +1,18 @@
 # Collecteka
 
-**[Открыть Collecteka](https://mr-coins.github.io/Collecteka/)** · [Сразу к камере](https://mr-coins.github.io/Collecteka/?scan=photo)
+**[Открыть Collecteka](https://mr-coins.github.io/Collecteka/)** · [Сразу к камере](https://mr-coins.github.io/Collecteka/?scan=photo) · [Обсуждения](https://mr-coins.github.io/Collecteka/?view=community) · [Профиль](https://mr-coins.github.io/Collecteka/?view=profile)
 
-Публичная версия открывается без регистрации. Снимки анализируются на устройстве. Коллекции доступны в текущем браузере. Очистка данных браузера удалит их. Для копии выберите «Настройки» → «Выгрузить записи в JSON». Обсуждения на GitHub публичны.
+Поиск, сканирование и чтение доступны без регистрации. Фото хранятся в браузере. В профиле можно подключить облачную копию записей, коллекций и закладок и войти на другом устройстве по одноразовому коду. В сообщениях можно использовать псевдоним. Примеры обсуждений отмечены и исключены из статистики.
 
 ## GitHub Pages
 
-[Launch Collecteka](https://mr-coins.github.io/Collecteka/) in a standalone browser. The public build uses a device-local library and links to GitHub Issues. It never requires a ChatGPT account. It does not synchronize across browsers or publish your collections. The hosted API and incognito comments require a separate backend.
+[Launch Collecteka](https://mr-coins.github.io/Collecteka/). The app works without a ChatGPT account. Photo analysis runs locally. A separate [community API](https://collecteka-community.chaossliders.chatgpt.site/) serves shared comments and optional private metadata sync. A new synchronized profile starts with a copy of local metadata. Guest photos stay on their original device. A link code grants access to a second browser for one use within five minutes. Sessions expire in 90 days. Before signing out, connect another device and export your records. Profile fields may be left blank. Sources and posts are public. Subscriptions and display choices are browser-local. The feed shows up to 250 recent posts. Listings are requests and swaps only. Prices show past sales in their original currency.
+
+The API source, migration, dependency lock and regression tests are included in [community-api.zip](community-api.zip). For self-hosting, configure the trusted web origin in worker/index.js, the server address in cloud.js, a D1 binding named DB and apply the SQL migration. The optional Google Identity Services button is rendered only after setting GOOGLE_CLIENT_ID on the server. Register a Web application under [Google Auth Platform](https://console.cloud.google.com/auth/clients) and add the authorized JavaScript origin `https://mr-coins.github.io` for this deployment. No client secret is needed. The API validates the Google signature, audience, expiration and issuer before creating a session. No paid services or API keys are required for device pairing.
+
+### Museum data
+
+15,173 selected catalogue records from [The Met](https://github.com/metmuseum/openaccess) and [Cleveland Museum of Art](https://github.com/ClevelandMuseumArt/openaccess) are bundled in museum.zip. Rebuild with `python museum.py MetObjects.csv data.csv` using the original open access files. The import excludes inverted date intervals. Catalogue labels can include untranslated original titles, maker attributions and approximate production ranges. Each record points to its museum page. Cleveland images are loaded from the museum CDN when available. A record without an image displays its inventory number. Reference types are distinct from personal specimens. The museum import does not imply new visual fingerprints or sale prices.
 
 Run `npm ci`, `npm test` and `npm run build:pages` to produce and check the public build. Main branch deployments publish only `dist/` at `/Collecteka/`.
 
@@ -26,10 +32,10 @@ Open the 127.0.0.1 link printed by Vite. The development adapter is single-user 
 
 Use `npm run build` to generate browser files. The output still needs an API for accounts and discussions. In the hosted app the server supplies the account identity. To integrate another host, pass only the server-verified principal, a D1-compatible database initialized with schema.sql, and a private bucket to the service function. Never accept a caller-specified identity. Keep collections, account exports and media out of version control.
 
-## What works in 0.1
+## Features
 
 - Camera or file selection, up to eight files for the same object. Choose which files to include. Supported devices expose autofocus, exposure, zoom or flashlight controls. For video, analysis uses sampled stills. At most eight processed images are retained per item.
-- Local comparison of image features with catalogue references, with a local English Tesseract model for Latin lettering. Search also accepts Russian descriptions, dates and aliases. The pilot has 22 records, 19 public reference photographs and 11 linked sale records. No private reference photographs ship with this checkout.
+- Local comparison of image features with catalogue references, with a local English Tesseract model for Latin lettering. Search also accepts Russian descriptions, dates and aliases. The pilot photo set is based on the initial reference set, 19 public reference photographs and 11 linked sale records. No private reference photographs ship with this checkout.
 - A match is a research lead. There is no validated accuracy percentage, appraisal or authentication service. Photographic comparisons are sensitive to angle, lighting, framing and condition. Check the details and original sources before choosing a candidate.
 - Separate personal specimens, collections, shared tags, bookmarks, optional profiles, manual estimates and price history. Refresh compares against the latest curated market file supplied with the app. It does not crawl live auctions. Mixed currencies remain separate.
 - Conversations, anonymous thread aliases, replies, citations, weighted votes and flags. Comments are shared with readers of that deployment. Local builds have their own discussions. Incognito hides the public identity but the server retains the account link. No commerce, seller verification, payments or automatic verdicts are enabled.

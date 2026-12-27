@@ -1,3 +1,4 @@
+import {findText} from './discover.js'
 import catalog,{asset} from './runtime.js'
 import patterns from './patterns.json'
 import {fingerprint,compare} from './fingerprint.js'
@@ -19,11 +20,7 @@ export const hints=[
 ]
 export const norm=t=>String(t||'').toLowerCase().replaceAll('ё','е').replace(/[^\p{N}\p{L}]+/gu,' ').trim()
 export const content=r=>norm([r.title,r.place,r.year,r.note,r.terms,cats[r.cat],r.story,r.tags?.join(' '),r.memo].join(' '))
-export function search(r,q){
- const words=norm(q).split(' ').filter(v=>!['с','из','по','в','на','под','мне','и','у','найди','найти','года','год','покажи','хочу','моей','там'].includes(v))
- const str=content(r)
- return words.every(v=>str.includes(v)||(/^[а-я]{5,}$/.test(v)&&str.includes(v.replace(/(ого|ой|ым|ая|ие|ые|ой|ых|ов|ом|ами|ам|у|а|ы|и|е|я)$/,''))))
-}
+export const search=(r,q)=>findText(r,q,cats[r.cat])
 export function frame(input,size=1500,crop=0){
  let w=input.videoWidth||input.naturalWidth||input.width,h=input.videoHeight||input.naturalHeight||input.height
  if(!w||!h)throw Error('Кадр недоступен')
@@ -81,7 +78,7 @@ export async function match(frames,report){
  const extra=await timeout(fetch(asset('supplement.json')).then(r=>r.json()),3000).catch(()=>({}))
  const refs={...patterns,...extra}
  const samples=frames.flatMap(f=>[0,1,.85,.65,.5,.35,.27,.24,.2].map(z=>fingerprint(frame(f,96,z).getContext('2d').getImageData(0,0,96,96).data))).filter(Boolean)
- const rows=catalog.map(r=>({r,visual:Math.max(0,...(refs[r.id]||[]).flatMap(v=>samples.map(s=>compare(s,v))))}))
+ const rows=catalog.filter(r=>r.origin!=='The Met'&&r.origin!=='Cleveland Museum of Art').map(r=>({r,visual:Math.max(0,...(refs[r.id]||[]).flatMap(v=>samples.map(s=>compare(s,v))))}))
  let letters='',failed=false
  if(samples.length&&!rows.some(x=>x.visual>=.9)){
   report('Читаем надписи на устройстве')

@@ -1,30 +1,92 @@
 name: Publish Collecteka
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: pages
+  group: collecteka-${{ github.ref_name }}
   cancel-in-progress: false
 jobs:
-  build:
+  preview:
+    if: github.ref == 'refs/heads/dev'
     runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Request deployment from the protected Pages branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main
+  refs:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      main: ${{ steps.versions.outputs.main }}
+      dev: ${{ steps.versions.outputs.dev }}
+    steps:
+      - id: versions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          root="repos/$GITHUB_REPOSITORY/git"
+          main=$(gh api "$root/ref/heads/main" --jq .object.sha)
+          if ! dev=$(gh api "$root/ref/heads/dev" --jq .object.sha 2>/dev/null); then
+            gh api "$root/refs" -f ref=refs/heads/dev -f sha="$main" >/dev/null
+            dev=$main
+          fi
+          echo "main=$main" >> "$GITHUB_OUTPUT"
+          echo "dev=$dev" >> "$GITHUB_OUTPUT"
+  build:
+    needs: refs
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      stable: ${{ steps.compile.outputs.main }}
+      test: ${{ steps.compile.outputs.dev }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          path: main
+          ref: ${{ needs.refs.outputs.main }}
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: dev
+          ref: ${{ needs.refs.outputs.dev }}
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
-      - run: npm ci --no-audit --no-fund
-      - run: npm test
-      - run: npm run build:pages
+          cache-dependency-path: '*/package-lock.json'
+      - id: compile
+        name: Test each channel, then combine the two Pages roots
+        run: |
+          set -eu
+          for channel in dev main; do
+            (
+              cd "$channel"
+              export COLLECTEKA_CHANNEL="$channel"
+              export COLLECTEKA_COMMIT=$(git rev-parse HEAD)
+              npm ci --no-audit --no-fund
+              npm test
+              npm run build:pages
+              npm run references --if-present
+              version=$(node -p 'require("./dist/version.json").version')
+              echo "$channel=$version" >> "$GITHUB_OUTPUT"
+              echo "**$channel** v$version · $COLLECTEKA_COMMIT" >> "$GITHUB_STEP_SUMMARY"
+            )
+          done
+          test ! -e main/dist/dev
+          mv dev/dist main/dist/dev
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
-          path: dist
+          path: main/dist
   deploy:
     needs: build
     runs-on: ubuntu-latest
@@ -38,3 +100,29 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+  tag:
+    needs: [refs, build, deploy]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Record successful versions without moving tags
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MAIN: ${{ needs.refs.outputs.main }}
+          DEV: ${{ needs.refs.outputs.dev }}
+          STABLE: ${{ needs.build.outputs.stable }}
+          TEST: ${{ needs.build.outputs.test }}
+        run: |
+          set -eu
+          tag() {
+            [[ "$1" =~ ^[0-9]+[.][0-9]+[.][0-9]+(-dev[.][0-9]+)?$ ]] || exit 1
+            root="repos/$GITHUB_REPOSITORY/git"
+            if old=$(gh api "$root/ref/tags/v$1" --jq .object.sha 2>/dev/null); then
+              if [ "$old" != "$2" ]; then echo "::warning::v$1 already exists at $old"; fi
+            else
+              gh api "$root/refs" -f ref="refs/tags/v$1" -f sha="$2" >/dev/null
+            fi
+          }
+          tag "$STABLE" "$MAIN"
+          if [[ "$TEST" == *-dev.* ]]; then tag "$TEST" "$DEV"; fi

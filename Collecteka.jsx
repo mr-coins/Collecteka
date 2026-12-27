@@ -96,7 +96,13 @@ export default function Collecteka(){
  function switchTheme(n){paint(n);document.documentElement.dataset.theme=themes[n];try{localStorage.setItem('cole-theme',String(n))}catch{}}
  useEffect(()=>{
   try{switchTheme(Number(localStorage.getItem('cole-theme'))||0);layout(Number(localStorage.getItem('cole-layout'))||0)}catch{}
-  const id=new URLSearchParams(location.search).get('object')
+  const params=new URLSearchParams(location.search)
+  const id=params.get('object'),scanMode=params.get('scan')
+  if(scanMode==='video'||scanMode==='photo'){
+   const cat=Number(params.get('cat'))
+   manager('scan',{mode:'live',launch:{movie:scanMode==='video',cat:Number.isInteger(cat)&&cat>=0&&cat<cats.length?cat:0}})
+   window.history.replaceState(window.history.state,'',location.pathname)
+  }
   if(byId(id))manager('detail',{r:byId(id)})
   async function boot(){
    try{
@@ -221,7 +227,7 @@ export default function Collecteka(){
  {modal&&<Modal key={m} title={m==='item'&&r.item?'Мой экземпляр':m==='group'&&modal.existing?'Моя коллекция':m==='history'?'История цен':titles[m]} onClose={close}>
  {m==='settings'&&<Settings {...{theme,switchTheme,book,profile}}/>}
  {m==='profile'&&<Profile {...common}/>}
- {m==='scan'&&<Scanner mode={modal.mode} initial={modal.files} notify={notify} onResult={data=>manager('matches',{data})}/>}
+ {m==='scan'&&<Scanner launch={modal.launch} mode={modal.mode} initial={modal.files} notify={notify} onResult={data=>manager('matches',{data})}/>}
  {m==='matches'&&<Matches data={modal.data} show={show} save={edit} again={()=>scan()}/>}
  {m==='categories'&&<div className="row wrap">{categories.map(chip)}</div>}
  {m==='filters'&&<Filters rows={all} filter={filter} apply={v=>{sort(v);close()}}/>}

@@ -1,11 +1,19 @@
 import React,{useRef,useState,useEffect} from 'react'
-import {Camera,CameraOff,Check,ImagePlus,SwitchCamera,Flashlight,Sun,ZoomIn,X,ScanLine,LoaderCircle,Video,Smartphone} from 'lucide-react'
+import {Camera,Check,ImagePlus,SwitchCamera,Flashlight,Sun,ZoomIn,X,ScanLine,LoaderCircle,Video,Smartphone} from 'lucide-react'
 import {frame,compress,readFrame,match,cats,hints} from './match.js'
 
-export default function Scanner({files,onResult,initial,mode,notify}){
+import CameraHelp from './CameraHelp.jsx'
+import {cameraSession,device} from './camera.js'
+
+export default function Scanner({onResult,initial,mode,notify,launch}){
+ const session=useRef(null),passive=useRef(!!launch)
+ const mobile=['android','ios'].includes(device(navigator.userAgent,navigator.maxTouchPoints))
+ const [phase,phaseChange]=useState('waiting')
+ const ready=phase==='ready',limited=['policy','unsupported','insecure'].includes(phase)
+
  const feed=useRef(),media=useRef(),rec=useRef(),urls=useRef([]),timer=useRef(),active=useRef(true),native=useRef(),upload=useRef()
- const [live,show]=useState(mode==='live'),[ready,setReady]=useState(false),[denied,deny]=useState(''),[side,flip]=useState('environment')
- const [movie,toggle]=useState(false),[record,setRecord]=useState(false),[secs,tick]=useState(0),[cat,choose]=useState(0)
+ const [live,show]=useState(mode==='live'),[side,flip]=useState('environment')
+ const [movie,toggle]=useState(launch?.movie||false),[record,setRecord]=useState(false),[secs,tick]=useState(0),[cat,choose]=useState(launch?.cat||0)
  const [tiles,change]=useState([]),[busy,report]=useState(''),[caps,setCaps]=useState({}),[torch,light]=useState(false)
  const [focus,setFocus]=useState(null),[lighting,hint]=useState('')
  const selected=tiles.filter(t=>t.on)
@@ -30,32 +38,31 @@ export default function Scanner({files,onResult,initial,mode,notify}){
   return ()=>{active.current=false;clearInterval(timer.current);urls.current.forEach(u=>URL.revokeObjectURL(u))}
  },[])
  useEffect(()=>{
-  if(!live)return
-  let ignore=false,watch
-  setReady(false);light(false);deny('');hint('');setCaps({})
-  async function start(){
-   if(!navigator.mediaDevices?.getUserMedia){deny('В этом браузере камера недоступна. Используйте системную камеру или галерею.');return}
-   try{
-    const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:side},width:{ideal:1920},height:{ideal:1440}},audio:false})
-    if(ignore){s.getTracks().forEach(t=>t.stop());return}
-    media.current=s;feed.current.srcObject=s
-    await feed.current.play()
-    if(ignore)return
-    const t=s.getVideoTracks()[0],options=t.getCapabilities?.()||{}
-    setCaps(options);setReady(true)
-    for(const k of ['focusMode','exposureMode','whiteBalanceMode'])if(options[k]?.includes('continuous'))t.applyConstraints({advanced:[{[k]:'continuous'}]}).catch(()=>{})
-    watch=setInterval(()=>{
-     if(!feed.current?.videoWidth)return
-     const b=frame(feed.current,96,.7).getContext('2d').getImageData(0,0,96,96).data
-     let total=0,hot=0
-     for(let i=1;i<b.length;i+=4){total+=b[i];if(b[i]>247)hot++}
-     hint(total/9216<55?'Добавьте света':hot>2850?'Уменьшите яркость или измените угол':'')
-    },750)
-   }catch{if(!ignore)deny('Нет доступа к камере. Проверьте разрешения браузера или выберите готовый файл.')}
+  if(!live||busy)return
+  let watch
+  function offline(){
+   clearInterval(watch)
+   end()
+   media.current=null
+   if(active.current){light(false);hint('');setCaps({})}
   }
-  start()
-  return ()=>{ignore=true;clearInterval(watch);end();media.current?.getTracks().forEach(t=>t.stop());media.current=null}
- },[live,side])
+  function online(s,t){
+   media.current=s
+   const options=t.getCapabilities?.()||{}
+   setCaps(options)
+   for(const k of ['focusMode','exposureMode','whiteBalanceMode'])if(options[k]?.includes('continuous'))t.applyConstraints({advanced:[{[k]:'continuous'}]}).catch(()=>{})
+   watch=setInterval(()=>{
+    if(!feed.current?.videoWidth)return
+    const b=frame(feed.current,96,.7).getContext('2d').getImageData(0,0,96,96).data
+    let total=0,hot=0
+    for(let i=1;i<b.length;i+=4){total+=b[i];if(b[i]>247)hot++}
+    hint(total/9216<55?'Добавьте света':hot>2850?'Уменьшите яркость или измените угол':'')
+   },750)
+  }
+  const run=cameraSession({nav:navigator,doc:document,win:window,side,video:feed.current,passive:passive.current,update:phaseChange,online,offline})
+  session.current=run
+  return ()=>{session.current=null;run.close()}
+ },[live,side,!!busy])
  function adjust(key,value){
   const t=media.current?.getVideoTracks()[0]
   return t?.applyConstraints({advanced:[{[key]:value}]}).catch(()=>notify('Настройка недоступна на этой камере'))
@@ -101,7 +108,13 @@ export default function Scanner({files,onResult,initial,mode,notify}){
   }catch(e){notify('Не удалось прочитать файл. Попробуйте JPEG, PNG или короткое видео.')}
   finally{report('')}
  }
- const load=e=>{add(e.target.files);e.target.value=''}
+ const load=e=>{
+  if(e.target.files?.length){add(e.target.files);if(!ready)show(false)}
+  e.target.value=''
+ }
+ function take(){native.current?.click()}
+ function gallery(){upload.current?.click()}
+ function resume(){passive.current=false;phaseChange('waiting');show(true)}
  return <div className="stack">
  <input hidden ref={native} type="file" accept={movie?'video/*':'image/*'} capture="environment" onChange={load}/>
  <input hidden ref={upload} type="file" accept="image/*,video/*" multiple onChange={load}/>
@@ -110,16 +123,19 @@ export default function Scanner({files,onResult,initial,mode,notify}){
  <div className="seg">{['Фото','Видео'].map((t,i)=><button key={t} disabled={record} onClick={()=>toggle(!!i)} className={movie===!!i?'on':''}>{i?<Video/>:<Camera/>}{t}</button>)}</div>
  <select className="slim" aria-label="Категория для съёмки" value={cat} onChange={e=>choose(+e.target.value)}>{cats.map((c,i)=><option key={c} value={i}>{i?c:'Авто'}</option>)}</select>
  </div>
- {live?<><div className="finder">
+ {live?<>{!ready&&<CameraHelp {...{phase,side,session,movie,cat,hasTiles:tiles.length>0,take,choose:gallery}}/>}
+ <div className="finder" hidden={!ready}>
  <video playsInline autoPlay muted ref={feed} onClick={point}/>
- {ready?<><div className={'reticle '+([1,6,8,9].includes(cat)?'round':'')}/>{focus&&<span className="point" style={focus}/>}
- <div className="camtop">{caps.torch&&<button className={torch?'active':''} aria-label="Подсветка" onClick={()=>{adjust('torch',!torch);light(!torch)}}><Flashlight/></button>}<span>{record?'● '+secs+' / 20 c':lighting}</span><button aria-label="Сменить камеру" disabled={record} onClick={()=>flip(side==='user'?'environment':'user')}><SwitchCamera/></button></div>
+ {ready&&<><div className={'reticle '+([1,6,8,9].includes(cat)?'round':'')}/>{focus&&<span className="point" style={focus}/>}
+ <div className="camtop">{caps.torch&&<button className={torch?'active':''} aria-label="Подсветка" onClick={()=>{adjust('torch',!torch);light(!torch)}}><Flashlight/></button>}<span>{record?'● '+secs+' / 20 c':lighting}</span><button aria-label="Сменить камеру" disabled={record} onClick={()=>{passive.current=false;flip(side==='user'?'environment':'user')}}><SwitchCamera/></button></div>
  <button className={'capture '+(movie?'movie ':'')+(record?'record':'')} aria-label={record?'Остановить':movie?'Снять видео':'Сделать снимок'} disabled={!record&&tiles.length>=8} onClick={shoot}><i/></button>
- </>:<div className="noCam">{denied?<><CameraOff/>{denied}</>:<LoaderCircle className="spin"/>}</div>}</div>
+ </>}</div>
  {['zoom','exposureCompensation'].map(k=>caps[k]?.max>caps[k]?.min&&<label className="row" key={k}>{k==='zoom'?<ZoomIn/>:<Sun/>}<input type="range" aria-label={k} min={caps[k].min} max={caps[k].max} step={caps[k].step||.1} defaultValue={media.current?.getVideoTracks()[0].getSettings()[k]} onChange={e=>adjust(k,+e.target.value)}/></label>)}
  </>:!tiles.length&&<button className="drop" onClick={()=>upload.current.click()}><ImagePlus/><strong>Выбрать фото или видео</strong>До 8 файлов одного предмета</button>}
- <small>{hints[cat]} {movie?'Из видео выберем кадры, звук не сохраняется.':''}</small>
- <div className="row wrap">{!live&&<button className="btn" onClick={()=>show(true)}><Camera/>Камера</button>}<button disabled={record} className="btn" onClick={()=>native.current.click()}><Smartphone/>Системная камера</button><button disabled={record} className="btn" onClick={()=>upload.current.click()}><ImagePlus/>Галерея</button></div>
+ {(!live||ready)&&<small>{hints[cat]} {movie?'Из видео выберем кадры, звук не сохраняется.':''}</small>}
+ <div className="row wrap cameraChoices">{!live&&<button className="btn" onClick={resume}><Camera/>Камера</button>}
+ {mobile&&!(live&&limited)&&<button disabled={record} className="btn" onClick={take}><Smartphone/>{movie?'Записать на телефон':'Системная камера'}</button>}
+ {(!limited||!live||mobile)&&<button disabled={record} className="btn" onClick={gallery}><ImagePlus/>{mobile?'Галерея':'Выбрать файл'}</button>}</div>
  {tiles.length>0&&<><div className="thumbs">{tiles.map(t=><div className={'thumb '+(t.on?'chosen':'')} key={t.uri}>
  <button onClick={()=>change(tiles.map(v=>v===t?{...v,on:!v.on}:v))} aria-pressed={t.on} aria-label="Включить кадр в анализ">{t.video?<><video src={t.uri} muted playsInline/><Video/></>:<img src={t.uri} alt="Снимок"/>}{t.on&&<i><Check/></i>}</button>
  <button className="remove" aria-label="Убрать файл" onClick={()=>change(tiles.filter(v=>v!==t))}><X/></button>

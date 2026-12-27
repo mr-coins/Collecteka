@@ -105,3 +105,8 @@ test('handoff preserves only mode and category, never object ids or photos',()=>
  assert.equal(device('Android 10; MI 8'),'android')
  assert.equal(device('Macintosh',5),'ios');assert.equal(device('Windows NT 10'),'windows')
 })
+test('open the camera at the public Pages path including the selected mode',()=>{
+ const link=scannerLink('https://mr-coins.github.io/Collecteka/',false,6)
+ assert.equal(link,'https://mr-coins.github.io/Collecteka/?scan=photo&cat=6')
+ assert.ok(androidLink(link).startsWith('intent://mr-coins.github.io/Collecteka/?scan=photo&cat=6#Intent;'))
+})

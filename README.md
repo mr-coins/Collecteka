@@ -1,5 +1,15 @@
 # Collecteka
 
+**[Открыть Collecteka](https://mr-coins.github.io/Collecteka/)** · [Сразу к камере](https://mr-coins.github.io/Collecteka/?scan=photo)
+
+Публичная версия открывается без регистрации. Снимки анализируются на устройстве. Коллекции доступны в текущем браузере. Очистка данных браузера удалит их. Для копии выберите «Настройки» → «Выгрузить записи в JSON». Обсуждения на GitHub публичны.
+
+## GitHub Pages
+
+[Launch Collecteka](https://mr-coins.github.io/Collecteka/) in a standalone browser. The public build uses a device-local library and links to GitHub Issues. It never requires a ChatGPT account. It does not synchronize across browsers or publish your collections. The hosted API and incognito comments require a separate backend.
+
+Run `npm ci`, `npm test` and `npm run build:pages` to produce and check the public build. Main branch deployments publish only `dist/` at `/Collecteka/`.
+
 Collecteka helps collectors identify and catalogue objects from photos and video, check historical sales and discuss evidence. The interface is in Russian. The web app covers coins, banknotes, stamps, watches, trading cards, medals, orders, tokens, pins, antiques and other objects.
 
 ## Run the web app locally

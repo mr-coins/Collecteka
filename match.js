@@ -1,4 +1,4 @@
-import catalog from './catalog.json'
+import catalog,{asset} from './runtime.js'
 import patterns from './patterns.json'
 import {fingerprint,compare} from './fingerprint.js'
 
@@ -64,11 +64,11 @@ export async function readFrame(url,video=false){
 }
 async function lettering(frames){
  if(!window.Tesseract)await new Promise((ok,no)=>{
-  const s=document.createElement('script');s.onload=ok;s.onerror=no;s.src='/ocr/tesseract.min.js';document.head.append(s)
+  const s=document.createElement('script');s.onload=ok;s.onerror=no;s.src=asset('ocr/tesseract.min.js');document.head.append(s)
  })
  let w
  try{
-  const root=location.origin+'/ocr/'
+  const root=new URL(asset('ocr/'),location.origin).href
   w=await window.Tesseract.createWorker('eng',1,{workerPath:root+'worker.min.js',workerBlobURL:false,corePath:root+'tesseract-core-lstm.js',langPath:root,gzip:false,errorHandler:()=>{}})
   await w.setParameters({tessedit_pageseg_mode:'11'})
   let message=''
@@ -78,7 +78,7 @@ async function lettering(frames){
 }
 export async function match(frames,report){
  report('Сравниваем изображения')
- const extra=await timeout(fetch('/supplement.json').then(r=>r.json()),3000).catch(()=>({}))
+ const extra=await timeout(fetch(asset('supplement.json')).then(r=>r.json()),3000).catch(()=>({}))
  const refs={...patterns,...extra}
  const samples=frames.flatMap(f=>[0,1,.85,.65,.5,.35,.27,.24,.2].map(z=>fingerprint(frame(f,96,z).getContext('2d').getImageData(0,0,96,96).data))).filter(Boolean)
  const rows=catalog.map(r=>({r,visual:Math.max(0,...(refs[r.id]||[]).flatMap(v=>samples.map(s=>compare(s,v))))}))

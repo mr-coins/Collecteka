@@ -1,7 +1,7 @@
 'use client'
 import React,{useState,useRef,useEffect} from 'react'
 import {LibraryBig,Search,Settings2,Settings as Cog,UserRound,ScanLine,Upload,SlidersHorizontal,LayoutGrid,List,Bookmark,Plus,Check,X,ChevronDown,Coins,Banknote,Stamp,Watch,GalleryVerticalEnd,Medal,Award,Ticket,Badge,Amphora,Shapes,FolderPlus,FolderOpen,MessagesSquare,MessageCircle,Camera,RefreshCw,Pencil,Share2,BookOpen,Layers,ArrowUpDown,Ellipsis,ImagePlus,Copy,Clock3} from 'lucide-react'
-import catalog from './catalog.json'
+import catalog,{onPages,asset,base,deviceStore} from './runtime.js'
 import {cats,hints,search,norm} from './match.js'
 import Scanner from './Scanner.jsx'
 import {Discussion,api} from './Discussion.jsx'
@@ -44,7 +44,7 @@ function Details({r,favorite,fav,edit,discuss,notify}){
  const ref=byId(r.id)
  const pics=[...(r.item?.photos||[]).map(photo),...(r.shots||[]),...(ref?.img?[ref.img]:[])]
  async function share(){
-  const text=[r.title,line(r),r.story,range(r)?'Продажи аналогов · '+range(r):'',ref?.src,ref?location.origin+'/?object='+encodeURIComponent(ref.id):''].filter(Boolean).join('\n')
+  const text=[r.title,line(r),r.story,range(r)?'Продажи аналогов · '+range(r):'',ref?.src,ref?location.origin+base+'?object='+encodeURIComponent(ref.id):''].filter(Boolean).join('\n')
   try{
    if(navigator.share)await navigator.share({text})
    else{await navigator.clipboard.writeText(text);notify('Описание скопировано')}
@@ -89,6 +89,7 @@ export default function Collecteka(){
  const [page,setPage]=useState(0),[theme,paint]=useState(0),[q,type]=useState(''),[cat,select]=useState(0),[filter,sort]=useState(noFilter),[view,layout]=useState(0),[group,folder]=useState('')
  const [book,load]=useState(blank),[guest,local]=useState(true),[ready,initialized]=useState(false),[modal,open]=useState(null),[notice,toast]=useState(''),[mobile,expand]=useState(false),[busy,wait]=useState(false)
  const [market,prices]=useState({}),[drag,hover]=useState(false)
+ const [device]=useState(deviceStore)
  const revision=useRef(0),timer=useRef(),query=useRef(),picker=useRef(),lock=useRef(false)
  const manager=(name,props={})=>open({name,...props})
  const close=()=>{if(!lock.current)open(m=>m?.prev||null)}
@@ -106,10 +107,16 @@ export default function Collecteka(){
   if(byId(id))manager('detail',{r:byId(id)})
   async function boot(){
    try{
+    if(onPages){
+     const entries=await device.read()
+     load(entries||blank)
+     return
+    }
     const user=await api()
     local(user.guest);revision.current=user.rev||0
     load(user.guest?JSON.parse(localStorage.getItem('cole-guest')||'null')||blank:user.book||blank)
-   }catch{
+   }catch(e){
+    if(onPages){notify(e.message);return}
     try{load(JSON.parse(localStorage.getItem('cole-guest')||'null')||blank)}catch{}
     notify('Нет связи с аккаунтом. Работает гостевой режим.')
    }finally{initialized(true)}
@@ -121,7 +128,7 @@ export default function Collecteka(){
    }
   }
   document.addEventListener('keydown',key)
-  if('serviceWorker' in navigator&&!import.meta.env.DEV)navigator.serviceWorker.register('/sw.js').catch(()=>{})
+  if('serviceWorker' in navigator&&!import.meta.env.DEV)navigator.serviceWorker.register(asset('sw.js'),{scope:base}).catch(()=>{})
   return ()=>document.removeEventListener('keydown',key)
  },[])
  async function ensure(){
@@ -132,7 +139,8 @@ export default function Collecteka(){
   if(!ready||lock.current)return notify('Подождите завершения загрузки')
   wait(true);lock.current=true
   try{
-   if(guest)localStorage.setItem('cole-guest',JSON.stringify(next))
+   if(onPages)await device.save(next)
+   else if(guest)localStorage.setItem('cole-guest',JSON.stringify(next))
    else revision.current=(await api({op:'save',book:next,rev:revision.current})).rev
    load(next)
    if(callback)callback();else open(null)
@@ -163,7 +171,7 @@ export default function Collecteka(){
  all.forEach(r=>{if(r.value!=null)total[r.currency]=(total[r.currency]||0)+r.value})
  async function refresh(){
   try{
-   const res=await fetch('/market.json?check='+Date.now(),{cache:'no-store'})
+   const res=await fetch(asset('market.json')+'?check='+Date.now(),{cache:'no-store'})
    if(!res.ok)throw Error()
    const market=await res.json();prices(market)
    const update=book.items.map(r=>({id:r.id,value:range({sales:market[r.ref]})})).filter(r=>r.value)
@@ -182,7 +190,7 @@ export default function Collecteka(){
  const clear=()=>{reset();expand(false)}
  return <>
  <header><div className="wrapPage top">
- <button className="brand" onClick={()=>go(0)}><img src="/favicon.svg" alt=""/>Collecteka</button>
+ <button className="brand" onClick={()=>go(0)}><img src={asset('favicon.svg')} alt=""/>Collecteka</button>
  <nav>{pages.map((p,i)=><button key={p} aria-current={i===page?'page':undefined} onClick={()=>go(i)}>{p}</button>)}</nav>
  <div className="tools">
  <div className={'search '+(mobile?'expanded':'')}><Search/><input type="text" ref={query} placeholder={page===2?'Найти тему':'Найти предмет'} aria-label="Поиск" value={q} onChange={e=>type(e.target.value)} onKeyDown={e=>{if(e.key==='Escape')clear();if(e.key==='Enter')e.currentTarget.blur()}}/>

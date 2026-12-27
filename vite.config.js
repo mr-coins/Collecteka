@@ -10,7 +10,18 @@ for(const [name,bytes] of Object.entries(unzipSync(readFileSync('assets.zip'))))
  mkdirSync(dirname(target),{recursive:true})
  writeFileSync(target,bytes)
 }
-export default defineConfig({
+for(const size of [192,512]){
+ const name=`icon-${size}.png`
+ writeFileSync(root+sep+name,readFileSync(name))
+}
+const manifest=JSON.parse(readFileSync('public/manifest.webmanifest','utf8'))
+manifest.start_url=manifest.scope='./'
+for(const icon of manifest.icons)icon.src=icon.src.replace(/^\//,'')
+writeFileSync('public/manifest.webmanifest',JSON.stringify(manifest))
+writeFileSync('public/sw.js',readFileSync('pages-sw.js'))
+
+export default defineConfig(({mode})=>({
+ base:mode==='pages'?'/Collecteka/':'/',
  server:{host:'127.0.0.1',cors:false},
  plugins:[{name:'collecteka-local',configureServer:plugin}]
-})
+}))

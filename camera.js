@@ -20,7 +20,7 @@ export function device(ua,touch=0){
  return 'desktop'
 }
 export function scannerLink(origin,movie,category){
- const url=new URL('/',origin)
+ const url=new URL('./',origin)
  url.searchParams.set('scan',movie?'video':'photo')
  if(Number.isInteger(category)&&category>0&&category<12)url.searchParams.set('cat',category)
  return url.href

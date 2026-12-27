@@ -2,7 +2,7 @@ import React,{useState,useEffect,useRef} from 'react'
 import {Check,Plus,Trash2,Camera,LockKeyhole,ImagePlus,Bookmark,FolderPlus,Download} from 'lucide-react'
 import {cats,hints,frame,readFrame,compress} from './match.js'
 import {api,signIn} from './Discussion.jsx'
-import catalog from './catalog.json'
+import catalog,{onPages} from './runtime.js'
 
 export const byId=id=>catalog.find(r=>r.id===id)
 export const photo=id=>id?.startsWith('data:image/')?id:'/api?op=media&id='+encodeURIComponent(id)
@@ -26,12 +26,12 @@ export function Profile({book,save,guest}){
   const data=Object.fromEntries(new FormData(e.currentTarget))
   save({...book,profile:{name:data.name.trim(),bio:data.bio,shared:!!data.share,links:links.map(v=>v.trim()).filter(Boolean)}})
  }}>
- <div className="box stack"><strong>{guest?'Гостевой профиль':p.name||'Коллекционер'}</strong><small>{guest?'Сохранения остаются в этом браузере. Войдите для синхронизации и обсуждений.':'Коллекции и снимки видны только вам. Все поля ниже необязательны.'}</small>{guest&&signIn}</div>
- <label>Имя в обсуждениях<input name="name" placeholder="Коллекционер" maxLength={48} defaultValue={p.name}/></label>
+ <div className="box stack"><strong>{onPages?'Профиль на этом устройстве':guest?'Гостевой профиль':p.name||'Коллекционер'}</strong><small>{onPages?'Профиль, коллекции и снимки хранятся только в этом браузере. В настройках можно выгрузить копию.':guest?'Сохранения остаются в этом браузере. Войдите для синхронизации и обсуждений.':'Коллекции и снимки видны только вам. Все поля ниже необязательны.'}</small>{!onPages&&guest&&signIn}</div>
+ <label>{onPages?"Имя":"Имя в обсуждениях"}<input name="name" placeholder="Коллекционер" maxLength={48} defaultValue={p.name}/></label>
  <label>О себе<textarea name="bio" rows={3} maxLength={420} defaultValue={p.bio} placeholder="Что вы собираете?"/></label>
  {links.map((v,i)=><div className="row" key={i}><input type="url" value={v} onChange={e=>edit(links.map((a,j)=>i===j?e.target.value:a))} pattern="https://.+" title="Начните с https://" placeholder="https://…" maxLength={512} aria-label="Контакт"/><button className="icon" type="button" aria-label="Убрать контакт" onClick={()=>edit(links.filter((_,j)=>j!==i))}><Trash2/></button></div>)}
  {links.length<6&&<button type="button" className="link" onClick={()=>edit([...links,''])}><Plus/>Добавить контакт или ссылку</button>}
- <label className="check"><input type="checkbox" name="share" defaultChecked={p.shared}/>Показывать биографию и контакты в обсуждениях</label>
+ {!onPages&&<label className="check"><input type="checkbox" name="share" defaultChecked={p.shared}/>Показывать биографию и контакты в обсуждениях</label>}
  <button className="btn primary">Сохранить профиль</button></form>
 }
 export function Settings({theme,switchTheme,book,profile}){
@@ -41,8 +41,8 @@ export function Settings({theme,switchTheme,book,profile}){
  }
  return <div className="stack"><h3>Оформление</h3><div className="themes">{['Серая','Светлая','Ночная'].map((s,i)=><button className={i===theme?'selected':''} key={s} onClick={()=>switchTheme(i)}><span>{i===theme&&<Check/>}</span>{s}</button>)}</div>
  <hr/><button className="btn" onClick={profile}>Профиль и контакты</button>
- <button className="btn" onClick={exportBook}><Download/>Выгрузить записи в JSON</button><small>Выгрузка содержит личные записи и ссылки на сохранённые в аккаунте снимки. Не публикуйте этот файл.</small>
- <hr/><strong>Collecteka · 0.1</strong><small>В каталоге {catalog.length} записей. Сведения о торгах проверяются по ссылкам в карточках. Фотографии анализируются локально. Чтобы установить приложение, выберите в меню браузера «На экран Домой» или «Установить».</small><a target="_blank" rel="noreferrer" href="https://github.com/mr-coins/Collecteka">Код на GitHub</a></div>
+ <button className="btn" onClick={exportBook}><Download/>Выгрузить записи в JSON</button><small>Выгрузка содержит личные записи и {onPages?'ваши снимки':'ссылки на сохранённые снимки'}. Не публикуйте этот файл.</small>
+ <hr/><strong>Collecteka · 0.2</strong><small>В каталоге {catalog.length} записей. Сведения о торгах проверяются по ссылкам в карточках. Фотографии анализируются локально. Чтобы установить приложение, выберите в меню браузера «На экран Домой» или «Установить».</small><a target="_blank" rel="noreferrer" href="https://github.com/mr-coins/Collecteka">Код на GitHub</a></div>
 }
 export function GroupForm({book,save,existing,after}){
  return <form className="stack" onSubmit={e=>{

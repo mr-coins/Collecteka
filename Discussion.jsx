@@ -1,5 +1,6 @@
 import React,{useState,useEffect} from 'react'
 import {MessageSquare,Reply,ThumbsUp,ThumbsDown,Flag,Trash2,Link,Send,Plus,RefreshCw,UserRound} from 'lucide-react'
+import {onPages} from './runtime.js'
 import {cats,norm} from './match.js'
 
 export async function api(data,path='/api'){
@@ -9,8 +10,25 @@ export async function api(data,path='/api'){
  if(!res.ok)throw Error(v.error||'Повторите попытку')
  return v
 }
-export const signIn=<a target="_top" className="btn primary" href="/signin-with-chatgpt?return_to=%2F">Войти через ChatGPT</a>
-export function Discussion({guest,record,open,notify,ensure,q=''}){
+export const signIn=null
+export function Discussion(props){
+ if(!onPages)return <HostedDiscussion {...props}/>
+ const entry=props.record
+ const root='https://github.com/mr-coins/Collecteka/issues'
+ // Use only public catalog titles. No local collection data or private search
+ // queries in outgoing URLs. The visitor decides what to write on GitHub.
+ const known=entry?.src&&entry?.title
+ const link=known?root+'?q='+encodeURIComponent('is:issue "'+known+'"'):root
+ return <div className="stack">
+ <h3>{entry?'Обсуждение предмета':'Обсуждения на GitHub'}</h3>
+ <p>Здесь можно задать вопрос о предмете или предложить уточнение. Сообщения в GitHub публичны и подписаны именем аккаунта.</p>
+ <div className="row wrap">
+ <a className="btn primary" href={link} target="_blank" rel="noreferrer"><MessageSquare/>Открыть темы</a>
+ <a className="btn" href={root+'/new'+(known?'?title='+encodeURIComponent(known):'')} target="_blank" rel="noreferrer"><Plus/>Задать вопрос</a>
+ </div>
+ </div>
+}
+function HostedDiscussion({guest,record,open,notify,ensure,q=''}){
  const [posts,fill]=useState(null),[sync,syncing]=useState(false),[parent,reply]=useState(null),[source,show]=useState(false),[incog,hide]=useState(false),[error,failed]=useState(''),[sending,busy]=useState(false),[flag,report]=useState(''),[newTopic,start]=useState(false)
  const [author,view]=useState(null)
  const id=record?.id

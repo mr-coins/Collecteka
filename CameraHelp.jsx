@@ -17,8 +17,8 @@ const problems={
 }
 function guidance(os){
  if(os==='android')return <>
- <li>Для ChatGPT зажмите значок приложения на телефоне → «О приложении» → «Разрешения» → «Камера» → «Разрешить».</li>
  <li>В Chrome нажмите значок слева от адреса сайта → «Разрешения» → «Камера».</li>
+ <li>Если камера всё ещё заблокирована, удерживайте значок браузера → «О приложении» → «Разрешения» → «Камера» → «Разрешить».</li>
  </>
  if(os==='ios')return <>
  <li>В настройках iPhone или iPad выберите «Конфиденциальность и безопасность» → «Камера». Включите доступ для приложения, в котором открыт сканер.</li>
@@ -59,7 +59,7 @@ export default function CameraHelp({phase,side,session,movie,cat,hasTiles,take,c
  const limited=['policy','unsupported','insecure'].includes(phase)
  const waiting=phase==='waiting'||phase==='slow'
  const [title,detail]=problems[phase]||problems.failed
- const link=scannerLink(location.origin,movie,cat)
+ const link=scannerLink(location.origin+import.meta.env.BASE_URL,movie,cat)
  const showExternal=limited||phase==='blocked'||phase==='slow'||phase==='timeout'
  const chrome=os==='android'
  const useCamera=mobile&&phase!=='missing'

@@ -57,5 +57,5 @@ export function interpret(views,labels,motifs,index={}){
   }catch{/* A malformed reference cannot invalidate the classification. */}
  }
  near.sort((a,b)=>b.score-a.score)
- return {cat,title:mixed?'Монета или медаль':cat?best.title:'',features:hints.join(' · '),near:near.slice(0,16),count}
+ return {cat,ambiguous:mixed,title:mixed?'Монета или медаль':cat?best.title:'',features:hints.join(' · '),near:near.slice(0,16),count}
 }

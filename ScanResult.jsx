@@ -6,7 +6,18 @@ import {sources} from './intelligence.js'
 import {Shot,range} from './Editors.jsx'
 import {api} from './Discussion.jsx'
 
-const cleanText=s=>String(s||'').replace(/https?:\/\/\S+/gi,'').trim()
+const questionFor=cat=>({
+ 1:'Помогите определить монету. Где и когда её отчеканили?',
+ 2:'Кто выпустил эту банкноту и к какой серии она относится?',
+ 3:'Как определить выпуск и каталожный номер марки?',
+ 4:'Подскажите модель часов и примерный год выпуска.',
+ 5:'К какой серии относится карточка? Как отличить это издание?',
+ 6:'Подскажите, к какому событию выпущена эта медаль и в каком году.',
+ 7:'Помогите определить награду и её разновидность.',
+ 8:'Где и когда использовали такой жетон?',
+ 9:'Что означает этот значок и когда его выпустили?',
+ 10:'Подскажите происхождение и примерный возраст предмета.'
+}[cat]||'Помогите определить предмет. Какие детали стоит проверить?')
 async function thumbnail(blob){
  const i=await createImageBitmap(blob)
  try{
@@ -23,6 +34,16 @@ async function thumbnail(blob){
 function Propose({data,item,back,board}){
  const [photo,pick]=useState(-1),[sending,wait]=useState(false),[error,fail]=useState('')
  const sent=useRef(false)
+ const draft=data.draft||{}
+ const remember=e=>{
+  const form=e.currentTarget
+  if(e.target.name==='topic'){
+   const body=form.elements.namedItem('body')
+   if(body.value===questionFor(data.draft?.topic??item.cat))body.value=questionFor(e.target.value)
+  }
+  const fields=new FormData(form)
+  data.draft={...Object.fromEntries(fields),anon:fields.has('anon')}
+ }
  async function publish(e){
   e.preventDefault()
   if(sent.current)return
@@ -39,21 +60,21 @@ function Propose({data,item,back,board}){
    board.open({id:data.thread,title,cat:Number(fields.topic)})
   }catch(err){fail(err.message);sent.current=false;wait(false)}
  }
- return <form className="stack" onSubmit={publish}>
+ return <form className="stack" onChange={remember} onSubmit={publish}>
   <div className="row"><button type="button" className="icon" aria-label="К результату" onClick={back} disabled={sending}><ArrowLeft/></button><h3>Вопрос сообществу</h3></div>
-  <label>Краткое название<input required name="title" maxLength={120} defaultValue={item.title}/></label>
-  <label>Раздел<select name="topic" defaultValue={item.cat}>{cats.slice(1).map((s,i)=><option value={i+1} key={i}>{s}</option>)}</select></label>
-  <label>Что нужно проверить<textarea name="body" rows={4} maxLength={2800} required defaultValue={[cleanText(item.memo),'Помогите определить выпуск. Какие детали стоит проверить?'].filter(Boolean).join(' ')}/></label>
+  <label>Краткое название<input required name="title" maxLength={120} defaultValue={draft.title??item.title}/></label>
+  <label>Раздел<select name="topic" defaultValue={draft.topic??item.cat}>{cats.slice(1).map((s,i)=><option value={i+1} key={i}>{s}</option>)}</select></label>
+  <label>Что нужно проверить<textarea name="body" rows={4} maxLength={2800} required defaultValue={draft.body??questionFor(item.cat)}/></label>
   <details><summary>Размер, вес и источник</summary><div className="fields">
-  <label>Размер, мм<input name="diameter" inputMode="decimal" placeholder="Например, 17,5–18" maxLength={30}/></label>
-  <label>Вес, г<input name="weight" inputMode="decimal" placeholder="Например, 3,12" maxLength={24}/></label>
+  <label>Размер, мм<input name="diameter" defaultValue={draft.diameter} inputMode="decimal" placeholder="Например, 17,5–18" maxLength={30}/></label>
+  <label>Вес, г<input name="weight" defaultValue={draft.weight} inputMode="decimal" placeholder="Например, 3,12" maxLength={24}/></label>
   </div>
-  <input type="url" pattern="https://.+" placeholder="Ссылка на каталог или архив, если есть" name="source" maxLength={960} aria-label="Источник"/></details>
+  <input type="url" pattern="https://.+" placeholder="Ссылка на каталог или архив, если есть" name="source" defaultValue={draft.source} maxLength={960} aria-label="Источник"/></details>
   <b>Прикрепить фото</b>
   <div className="thumbs"><button type="button" className={'thumb '+(photo<0?'chosen marked':'')} onClick={()=>pick(-1)} aria-pressed={photo<0}>Без фото</button>
    {data.shots.map((f,i)=><button key={i} type="button" aria-label={'Прикрепить кадр '+(i+1)} aria-pressed={photo===i} className={'thumb '+(photo===i?'chosen marked':'')} onClick={()=>pick(photo===i?-1:i)}><Shot file={f}/></button>)}
   </div>
-  <label className="check"><input type="checkbox" name="anon" defaultChecked/>Инкогнито в этой теме</label>
+  <label className="check"><input type="checkbox" name="anon" defaultChecked={draft.anon??true}/>Инкогнито в этой теме</label>
   <small>Всем будет виден текст{photo>=0?', а также уменьшенная копия кадра №'+(photo+1):' без фотографии'}. Модераторы могут установить автора.</small>
   {error&&<small role="alert">{error}</small>}
   <button className="btn primary" disabled={sending}><Send/>{sending?'Отправляем…':photo>=0?'Опубликовать с фото':'Опубликовать текст'}</button>
@@ -95,11 +116,11 @@ export default function ScanResult({data,show,save,again,board,Art,existing}){
  const top=results[0],matched=data.strong?top.r:other
  const letterHit=!matched&&top?.hits?.length>=2&&(!results[1]||top.rank-results[1].rank>.12)?top.r:null
  const lead=matched||letterHit
- const group=lead?.cat||data.cat||ai?.cat||11
+ const group=lead?.cat||data.cat||existing[0]?.cat||(ai?.ambiguous?11:ai?.cat)||11
  const title=lead?.title||existing[0]?.title||ai?.title||''
  const detail=lead?subtitle(lead):blank?'Снимите предмет крупнее при рассеянном свете.':ai?.features||(!title?'Добавьте фото другой стороны или уточните надпись.':'Точный выпуск пока неизвестен.')
  const item={cat:group,title:(term.trim()||title||'Неизвестный предмет').slice(0,120),shots,
-  memo:[title?'Возможно, это '+title+'.':'',!lead&&ai?.features].filter(Boolean).join(' ')}
+  memo:[!lead&&ai?.features,'Требуется проверка.'].filter(Boolean).join(' · ')}
  const similar=matched?[]:[...results.map(x=>x.r),...data.nearby].filter(r=>r!==lead)
  const q=term.trim()
  const matches=q?catalog.filter(r=>(!data.cat||data.cat===r.cat)&&search(r,q)).slice(0,8):[]

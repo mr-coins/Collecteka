@@ -1,10 +1,40 @@
 # Collecteka
 
-Collecteka is an open-source project for collectors. Identify coins, medals, banknotes, stamps, cards, watches and more from photos or video. Explore their history, compare auction results, track your collection’s value and discuss discoveries with the community, under your name or incognito.
+Collecteka helps collectors identify and catalogue objects from photos and video, check historical sales and discuss evidence. The interface is in Russian. The web app covers coins, banknotes, stamps, watches, trading cards, medals, orders, tokens, pins, antiques and other objects.
 
-**Status • Community prototype.** This repository starts with a server-side discussion and review module. The collection manager, recognition, market data and public web interface are planned. Running the included tests requires only Python 3.11+ with SQLite. No paid hosting, domain, cloud account, model or third-party package is needed.
+## Run the web app locally
 
-## Quick start
+Install Node.js 22.13 or newer. Use an up-to-date Node.js 24 release if available.
+
+```sh
+npm ci
+npm test
+npm run dev
+```
+
+Open the 127.0.0.1 link printed by Vite. The development adapter is single-user and bound to loopback. It stores private SQLite data and media under ~/.collecteka-local outside the checkout. Anyone who can use this local server shares that profile. Keep it on your own computer. No paid API keys, domain, or subscription are required.
+
+Use `npm run build` to generate browser files. The output still needs an API for accounts and discussions. In the hosted app the server supplies the account identity. To integrate another host, pass only the server-verified principal, a D1-compatible database initialized with schema.sql, and a private bucket to the service function. Never accept a caller-specified identity. Keep collections, account exports and media out of version control.
+
+## What works in 0.1
+
+- Camera or file selection, up to eight files for the same object. Choose which files to include. Supported devices expose autofocus, exposure, zoom or flashlight controls. For video, analysis uses sampled stills. At most eight processed images are retained per item.
+- Local comparison of image features with catalogue references, with a local English Tesseract model for Latin lettering. Search also accepts Russian descriptions, dates and aliases. The pilot has 22 records, 19 public reference photographs and 11 linked sale records. No private reference photographs ship with this checkout.
+- A match is a research lead. There is no validated accuracy percentage, appraisal or authentication service. Photographic comparisons are sensitive to angle, lighting, framing and condition. Check the details and original sources before choosing a candidate.
+- Separate personal specimens, collections, shared tags, bookmarks, optional profiles, manual estimates and price history. Refresh compares against the latest curated market file supplied with the app. It does not crawl live auctions. Mixed currencies remain separate.
+- Conversations, anonymous thread aliases, replies, citations, weighted votes and flags. Comments are shared with readers of that deployment. Local builds have their own discussions. Incognito hides the public identity but the server retains the account link. No commerce, seller verification, payments or automatic verdicts are enabled.
+
+## Sources and assets
+
+Each catalogue record contains its reference link, image credit where applicable, and the date, amount, currency, description and link for each sale. The watch and antique examples include works from The Metropolitan Museum of Art. Other records link to Wikimedia Commons, auction houses or reference works. For comparable prices, check condition, variants and fees on the original page.
+
+The Vite configuration expands assets.zip into a generated public folder. The bundle includes WebP derivatives of public reference photos, an illustrative generated cover that is excluded from matching, icons, local OCR resources and fonts. Credit is provided in catalog.json and in the interface. Photos marked [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) retain those terms. Other image credits include CC0 and public-domain notices. Font and OCR license notices are bundled with the files. Source code licensing is pending a maintainer decision.
+
+## Python moderation reference
+
+The Python module explores additional curation and moderation rules. The live web service implements a subset. Independent claim review, moderator actions and appeals below belong to the Python prototype.
+
+### Run the reference tests
 
 ```sh
 python -m unittest -v

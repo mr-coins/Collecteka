@@ -1,0 +1,393 @@
+[
+  {
+    "id": "m",
+    "cat": 1,
+    "title": "Доллар Моргана",
+    "place": "США",
+    "year": "1921",
+    "note": "Серебро 900 пробы · 1 доллар",
+    "story": "Профиль Свободы на лицевой стороне и орёл на обороте. В 1921 году чеканку этой серии возобновили после долгого перерыва. Чтобы узнать монетный двор, осмотрите область под венком на обороте.",
+    "terms": "morgan liberty e pluribus unum 1 dollar доллар сша монета серебро орел свобода женский профиль америка silver",
+    "sales": [
+      [
+        "2026-05-20",
+        94,
+        "USD",
+        "Heritage · NGC MS63",
+        "https://coins.ha.com/itm/morgan-dollars/1921-1-morgan-ms63-ngc-cdn-7907-whsle-bid-for-ngc-pcgs-ms63-mintage-44-690-000/a/132620-25810.s"
+      ],
+      [
+        "2026-03-04",
+        134,
+        "USD",
+        "Heritage · PCGS MS63",
+        "https://coins.ha.com/itm/morgan-dollars/1921-1-morgan-ms63-pcgs-cdn-6894-whsle-bid-for-ngc-pcgs-ms63-mintage-44-690-000/a/132609-21627.s"
+      ],
+      [
+        "2026-03-04",
+        119,
+        "USD",
+        "Heritage · NGC MS63",
+        "https://coins.ha.com/itm/morgan-dollars/1921-1-morgan-ms63-ngc-cdn-9765-whsle-bid-for-ngc-pcgs-ms63-mintage-44-690-000/a/132609-21625.s"
+      ]
+    ],
+    "img": "/m.webp",
+    "credit": "Albertomos · PD",
+    "src": "https://commons.wikimedia.org/wiki/File%3AUSA-1921-one-dollar-d.jpg"
+  },
+  {
+    "id": "gb",
+    "cat": 2,
+    "title": "100 рублей Екатерины II",
+    "place": "Российская империя",
+    "year": "1910",
+    "note": "Государственный кредитный билет",
+    "story": "На обороте изображён портрет Екатерины II. Год образца может отличаться от года выпуска конкретного билета. Для уточнения варианта сравните подписи управляющего и кассира.",
+    "terms": "екатерина сторублевка кредитный билет 100 рублей шипов царская россия банкнота бумажные деньги портрет",
+    "sales": [
+      [
+        "2026-06-24",
+        11,
+        "EUR",
+        "OneBid · Шипов, состояние 2",
+        "https://onebid.pl/pl/banknoty-rosja-100-rubli-1910-shipov-446/3473540"
+      ],
+      [
+        "2026-05-23",
+        20,
+        "EUR",
+        "OneBid · VF",
+        "https://onebid.pl/pl/banknoty-rosja-100-rubli-1910/3440359"
+      ]
+    ],
+    "img": "/gb.webp",
+    "credit": "Vizu · PD",
+    "src": "https://commons.wikimedia.org/wiki/File%3ARussian_Empire-1910-Bill-100-Reverse.jpg"
+  },
+  {
+    "id": "j",
+    "cat": 3,
+    "title": "Перевёрнутая Дженни",
+    "place": "США",
+    "year": "1918",
+    "note": "Авиапочта · 24 цента · Scott C3a",
+    "story": "На американской авиапочтовой марке самолёт Curtiss JN-4 напечатан вверх колёсами. Само по себе перевёрнутое изображение не подтверждает подлинность. Проверьте бумагу, зубцовку и номинал.",
+    "terms": "airmail jenny postage cents inverted почта красная самолет авиация сша ошибка перевернутая дженни марка редкость",
+    "sales": [
+      [
+        "2023-11-08",
+        2006000,
+        "USD",
+        "Siegel · позиция 49, с комиссией, исключительный экземпляр",
+        "https://fepanews.com/inverted-jenny-sells-for-a-record-price-2-million-usd/"
+      ]
+    ],
+    "img": "/j.webp",
+    "credit": "Wikimedia Commons · PD US",
+    "src": "https://commons.wikimedia.org/wiki/File%3AInverted_Jenny.png"
+  },
+  {
+    "id": "ww3",
+    "cat": 4,
+    "title": "Breguet et Fils",
+    "place": "Франция",
+    "year": "ок. 1900",
+    "note": "Карманные часы · Париж",
+    "story": "Образец из собрания Метрополитен-музея. На циферблате римские цифры и отдельная малая секундная стрелка внизу. Для сравнения экземпляров нужны маркировки корпуса и механизма.",
+    "terms": "бреге часы карманные париж breguet et fils montre watch серебристые",
+    "sales": [],
+    "img": "/ww3.webp",
+    "credit": "The Met · CC0",
+    "src": "https://commons.wikimedia.org/wiki/File%3APocket_watch_MET_219745.jpg"
+  },
+  {
+    "id": "i",
+    "cat": 1,
+    "title": "Соверен Георга V",
+    "place": "Великобритания",
+    "year": "1911–1932",
+    "note": "Золото · 1 соверен",
+    "story": "На аверсе показан Георг V. У разных выпусков менялись детали портрета. Дату и знак конкретного монетного двора ищите на обороте.",
+    "terms": "georgivs dei gra britt omn rex sovereign george золотая золото король англия конь",
+    "sales": [],
+    "img": "/i.webp",
+    "credit": "Snd3054 · CC0",
+    "src": "https://commons.wikimedia.org/wiki/File%3ASovereign_George_V_obverse.jpg"
+  },
+  {
+    "id": "c",
+    "cat": 5,
+    "title": "Хонус Вагнер · T206",
+    "place": "США",
+    "year": "1909–1911",
+    "note": "Бейсбол · серия T206",
+    "story": "Портрет игрока клуба Pittsburgh Pirates на карточке начала XX века. Для определения разновидности важна реклама на обороте, для оценки — состояние углов, поверхности и следы реставрации.",
+    "terms": "питтсбург питтсбург пиратс спортивная бейсбол wagner pittsburgh honus t206 baseball",
+    "sales": [
+      [
+        "2026-10-27",
+        1982500,
+        "USD",
+        "Heritage · сообщение о продаже, реставрация",
+        "https://entertainment.ha.com/heritage-auctions-press-releases-and-news/heritage-fall-sports-catalog-auction-reaches-25.6-million.s"
+      ]
+    ],
+    "img": "/c.webp",
+    "credit": "Wikimedia Commons · PD US",
+    "src": "https://commons.wikimedia.org/wiki/File%3AHonus_wagner_t206_baseball_card.jpg"
+  },
+  {
+    "id": "o",
+    "cat": 6,
+    "title": "Крещение короля Рима",
+    "place": "Франция",
+    "year": "1811",
+    "note": "Медаль эпохи Наполеона",
+    "story": "Медаль посвящена крещению сына Наполеона I, носившего титул короля Рима. Сравнивайте сюжет реверса, подпись медальера и диаметр с музейным образцом.",
+    "terms": "наполеон памятная медаль император париж napoleon roi rome baptême",
+    "sales": [],
+    "img": "/o.webp",
+    "credit": "The Met · CC0",
+    "src": "https://commons.wikimedia.org/wiki/File%3ANapoleon%2C_Baptism_of_the_King_of_Rome_MET_213752.jpg"
+  },
+  {
+    "id": "s",
+    "cat": 3,
+    "title": "Чёрный пенни",
+    "place": "Великобритания",
+    "year": "1840",
+    "note": "Почтовая марка · 1 пенни",
+    "story": "Первая в мире почтовая марка с портретом королевы Виктории. Марки вырезали из листа без перфорации. Буквы по углам помогают установить позицию на листе.",
+    "terms": "виктория penny black victoria postage почта черный пенни англия королева",
+    "sales": [],
+    "img": "/s.webp",
+    "credit": "General Post Office · PD",
+    "src": "https://commons.wikimedia.org/wiki/File%3APenny_black.jpg"
+  },
+  {
+    "id": "b",
+    "cat": 2,
+    "title": "Серебряный сертификат",
+    "place": "США",
+    "year": "1896",
+    "note": "Образовательная серия · 1 доллар",
+    "story": "Аллегорическая сцена на лицевой стороне изображает Историю, которая обучает Юность. Для точной разновидности сверяют подписи казначейства и серийный номер.",
+    "terms": "educational united states america 1 dollar silver certificate один доллар сша история",
+    "sales": [],
+    "img": "/b.webp",
+    "credit": "Wikimedia Commons · PD",
+    "src": "https://commons.wikimedia.org/wiki/File%3AUS_%241_1896_Silver_Certificate.jpg"
+  },
+  {
+    "id": "g",
+    "cat": 7,
+    "title": "Орден Почётного легиона",
+    "place": "Франция",
+    "year": "с 1802",
+    "note": "Кавалерская степень",
+    "story": "Орден учреждён в 1802 году. На фото показан кавалерский знак с красной лентой. Дата учреждения ордена и возраст отдельного знака могут различаться. Для датировки важны надписи и крепление.",
+    "terms": "legion honneur почетного легиона французский орден награда кавалер лента рыцарь",
+    "sales": [],
+    "img": "/g.webp",
+    "credit": "X-trem0680 · CC BY-SA 4.0",
+    "src": "https://commons.wikimedia.org/wiki/File%3AChevalier_de_l%27ordre_nationale_de_la_L%C3%A9gion_d%27honneur.png"
+  },
+  {
+    "id": "t",
+    "cat": 8,
+    "title": "Жетон метро Нью-Йорка",
+    "place": "США",
+    "year": "XX век",
+    "note": "Транспортный жетон",
+    "story": "Латунный жетон с прорезью в форме Y. По размерам и форме отверстия можно отличать выпуски транспортного управления Нью-Йорка.",
+    "terms": "nyc new york city transit authority subway жетон метро нью йорк транспорт",
+    "sales": [],
+    "img": "/t.webp",
+    "credit": "Jessamyn West · PD",
+    "src": "https://commons.wikimedia.org/wiki/File%3ANyc_transit_authority_token.png"
+  },
+  {
+    "id": "p",
+    "cat": 9,
+    "title": "Impeach Nixon",
+    "place": "США",
+    "year": "1973",
+    "note": "Политический значок",
+    "story": "Агитационный значок движения New American Movement. При атрибуции сравнивают шрифт, диаметр и маркировку производителя вдоль ребра.",
+    "terms": "impeach nixon american movement никсон значок политический",
+    "sales": [],
+    "img": "/p.webp",
+    "credit": "New American Movement · PD US",
+    "src": "https://commons.wikimedia.org/wiki/File%3AVintage_1972-1973_New_American_Movement_IMPEACH_NIXON_Political_Button_Pinback.png"
+  },
+  {
+    "id": "v",
+    "cat": 10,
+    "title": "Ваза Мейсен",
+    "place": "Германия",
+    "year": "ок. 1713–1720",
+    "note": "Фарфор · Мейсенская мануфактура",
+    "story": "Белая фарфоровая ваза с рельефным декором из коллекции Метрополитен-музея. При осмотре похожей вещи важны донышко, следы формовки и реставрации.",
+    "terms": "meissen фарфор ваза старинная керамика майсен",
+    "sales": [],
+    "img": "/v.webp",
+    "credit": "The Met · CC0",
+    "src": "https://commons.wikimedia.org/wiki/File%3AVase_MET_DP-13273-001.jpg"
+  },
+  {
+    "id": "cam",
+    "cat": 11,
+    "title": "Kodak Brownie",
+    "place": "США",
+    "year": "XX век",
+    "note": "Плёночный фотоаппарат",
+    "story": "Brownie — семейство массовых камер Kodak. Чтобы определить модификацию, сравните детали объектива, видоискателя и обозначение формата плёнки.",
+    "terms": "камера кодак фотография brownie camera kodak винтаж техника",
+    "sales": [],
+    "img": "/cam.webp",
+    "credit": "Matthew Paul Argall · CC BY 4.0",
+    "src": "https://commons.wikimedia.org/wiki/File%3AKodak_Brownie_camera.jpg"
+  },
+  {
+    "id": "ww1",
+    "cat": 4,
+    "title": "Omega Speedmaster",
+    "place": "Швейцария",
+    "year": "серия с 1957",
+    "note": "Наручные часы · Professional",
+    "story": "Механический хронограф с тремя дополнительными шкалами. Для определения версии нужны номер модели, разметка безеля и детали корпуса. Серийный номер лучше оставить в личных заметках.",
+    "terms": "omega speedmaster professional омега хронограф часы швейцарские луна",
+    "sales": [],
+    "img": "/ww1.webp",
+    "credit": "Torsten Bolten · PD",
+    "src": "https://commons.wikimedia.org/wiki/File%3AOMEGA-Speedmaster-Professional-Front.jpg"
+  },
+  {
+    "id": "rr",
+    "cat": 1,
+    "title": "Денарий Октавиана",
+    "place": "Древний Рим",
+    "year": "29–27 до н. э.",
+    "note": "Серебряный денарий",
+    "story": "Монета времени перехода от республики к империи. Образец хранится в Метрополитен-музее. Для точной атрибуции античной монеты нужно сопоставить обе стороны и легенды.",
+    "terms": "roman augustus денарий серебро октавиан август античная римская монета император",
+    "sales": [],
+    "img": "/rr.webp",
+    "credit": "The Met · CC0",
+    "src": "https://commons.wikimedia.org/wiki/File%3ASilver_denarius_of_Octavian_%28Augustus%29_MET_LC-08_170_89b.jpg"
+  },
+  {
+    "id": "ww0",
+    "cat": 4,
+    "title": "Elgin · карманные часы",
+    "place": "США",
+    "year": "1911",
+    "note": "Часы с откидной крышкой",
+    "story": "Карманные часы американской фабрики Elgin. Для уточнения года полезен номер на механизме. Не открывайте крышку силой.",
+    "terms": "elgin элджин часы карманные америка",
+    "sales": [],
+    "img": "/ww0.webp",
+    "credit": "Bananenfalter · CC0",
+    "src": "https://commons.wikimedia.org/wiki/File%3AElgin_watch_front_opened.jpg"
+  },
+  {
+    "id": "w",
+    "cat": 4,
+    "title": "Часы Томаса Миллера",
+    "place": "Великобритания",
+    "year": "XVIII век",
+    "note": "Лондон · Thomas Miller",
+    "story": "Лондонские часы из фонда Метрополитен-музея. Орнамент наружного корпуса помогает сопоставлять предметы с музейными описаниями.",
+    "terms": "карманные часы лондон miller thomas",
+    "sales": [],
+    "img": "/w.webp",
+    "credit": "The Met · CC0",
+    "src": "https://commons.wikimedia.org/wiki/File%3AWatch_MET_73500.jpg"
+  },
+  {
+    "id": "watch",
+    "cat": 4,
+    "title": "Механизм Elgin",
+    "place": "США",
+    "year": "1919",
+    "note": "Карманные часы · механизм",
+    "story": "Вид механизма часов Elgin. Прежде чем сравнивать отделку мостов, проверьте выгравированное название производителя.",
+    "terms": "механизм elgin watch",
+    "sales": [],
+    "img": "/watch.webp",
+    "credit": "Ken Heaton · CC BY-SA 4.0",
+    "src": "https://commons.wikimedia.org/wiki/File%3A1919_Elgin_National_Watch_Company_USA.jpg"
+  },
+  {
+    "id": "vienna",
+    "cat": 6,
+    "title": "Франц Иосиф I · Вена",
+    "place": "Австро-Венгрия",
+    "year": "1898",
+    "note": "Стрелковая медаль · Hauser 5215",
+    "story": "Приз за стрельбу из капсюльного ружья к 50-летию правления Франца Иосифа I. Справа на реверсе видна мишень, слева стрелок. У серебряного аналога Dorotheum диаметр 37 мм и масса 24,90 г.",
+    "terms": "вена австрия кайзер franz joseph франц иосиф 1898 wien kapsel 5215 мишень",
+    "sales": [
+      [
+        "2025-05-14",
+        1300,
+        "EUR",
+        "Dorotheum · серебро",
+        "https://www.dorotheum.com/en/l/9489428/"
+      ],
+      [
+        "2025-12-08",
+        700,
+        "EUR",
+        "Pešek · следы чистки",
+        "https://www.numisbids.com/sale/10123/lot/155"
+      ]
+    ],
+    "img": "",
+    "credit": "",
+    "src": "https://www.dorotheum.com/en/l/9489428/"
+  },
+  {
+    "id": "baden",
+    "cat": 6,
+    "title": "Эрцгерцог Райнер · Баден",
+    "place": "Австро-Венгрия",
+    "year": "1899",
+    "note": "Стрелковая медаль · Hauser 5240",
+    "story": "Выпуск к IX стрелковым состязаниям Нижней Австрии. Райнер был их покровителем. На обороте девушка с цветами встречает стрелков. Серебряный образец имеет диаметр 37 мм.",
+    "terms": "австрия эрцгерцог райнер баден 5240 rainer erzherzog baden protector",
+    "sales": [
+      [
+        "2026-11-11",
+        300,
+        "EUR",
+        "Dorotheum · 23,22 г",
+        "https://www.dorotheum.com/en/l/10357000/"
+      ],
+      [
+        "2024-11-13",
+        520,
+        "EUR",
+        "Dorotheum · 23,26 г",
+        "https://www.dorotheum.com/de/l/9216869/"
+      ]
+    ],
+    "img": "",
+    "credit": "",
+    "src": "https://www.dorotheum.com/en/l/10357000/"
+  },
+  {
+    "id": "imit",
+    "cat": 1,
+    "title": "Подражание денарию?",
+    "place": "Восточная Европа",
+    "year": "дата неизвестна",
+    "note": "Версия для проверки",
+    "story": "Неровные знаки на монете диаметром около 18 мм могут встречаться на подражаниях римским денариям. Сравните обе стороны с каталогом Анохина. Возраст, металл, подлинность и правитель не установлены.",
+    "terms": "денарий римская империя подражание древний рим монета античная анохин",
+    "sales": [],
+    "img": "",
+    "credit": "",
+    "src": "https://studfile.net/preview/5200705/"
+  }
+]

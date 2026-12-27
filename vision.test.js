@@ -69,3 +69,13 @@ test('Private matches use the local instance and never travel over sync',()=>{
  assert.deepEqual(localPhotos(remote,book),book)
  assert.equal(localPhotos(book,null).items[0].localPrints,undefined)
 })
+import {alternative} from './vision.js'
+test('Wrong section can surface one strong visual alternative, never a weak or tied one',()=>{
+ const scores=new Map([['m',.98],['i',.9]])
+ assert.equal(alternative(rows,3,scores).id,'m')
+ assert.equal(alternative(rows,1,scores),null)
+ assert.equal(alternative(rows,0,scores),null)
+ assert.equal(alternative(rows,3,new Map([['m',.87]])),null)
+ scores.set('i',.97)
+ assert.equal(alternative(rows,3,scores),null)
+})

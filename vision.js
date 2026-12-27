@@ -107,3 +107,13 @@ export function duplicates(samples,items,cat){
  return {checked:eligible.length,ids:eligible.filter(i=>scores.get(i.id)>=.87)
   .sort((a,b)=>scores.get(b.id)-scores.get(a.id)).slice(0,3).map(i=>i.id)}
 }
+
+// Keep manual filters authoritative. Only offer an out-of-category alternative
+// on a very close, unambiguous visual match. Never classify from a date alone.
+export function alternative(records,cat,scores){
+ if(!cat)return null
+ const matches=rankScans(records,'',scores)
+ const best=matches[0]
+ if(!best||best.r.cat===cat||best.visual<.9||best.visual-(matches[1]?.visual||0)<.03)return null
+ return best.r
+}

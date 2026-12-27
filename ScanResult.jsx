@@ -56,7 +56,7 @@ function Propose({data,item,back,board}){
    {data.shots.map((f,i)=><button key={i} type="button" aria-label={'Прикрепить кадр '+(i+1)} aria-pressed={photo===i} className={'thumb '+(photo===i?'chosen marked':'')} onClick={()=>pick(photo===i?-1:i)}><Shot file={f}/></button>)}
   </div>
   <label className="check"><input type="checkbox" name="anon" defaultChecked/>Инкогнито в этой теме</label>
-  <small>Текст{photo>=0?' и уменьшенная копия кадра №'+(photo+1):''} будут видны всем. Сервис сохранит связь с профилем для модерации. Находка попадёт в раздел «На проверке».</small>
+  <small>Всем будет виден текст{photo>=0?', а также уменьшенная копия кадра №'+(photo+1):' без фотографии'}. Сервис сохранит связь с профилем для модерации. Находка попадёт в раздел «На проверке».</small>
   {error&&<small role="alert">{error}</small>}
   <button className="btn primary" disabled={sending}><Send/>{sending?'Отправляем…':photo>=0?'Опубликовать с фото':'Опубликовать текст'}</button>
  </form>
@@ -77,7 +77,7 @@ function ReferenceSearch({text}){
  }
  if(text.trim().length<2)return null
  const q=encodeURIComponent(text.trim().slice(0,120))
- return <div className="stack sourcesList">
+ return <div className="stack sourcesList"><small>Запрос · {text.slice(0,120)}</small>
   <button className="link" disabled={loading} onClick={lookup}><BookOpen/>{loading?'Ищем…':'Искать текст в Википедии'}</button>
   {error&&<small role="alert">{error}</small>}
   {items?.length===0&&<small>В Википедии нет точного ответа. Попробуйте название или надпись без года.</small>}
@@ -99,10 +99,11 @@ export default function ScanResult({data,show,save,again,board,Art,existing}){
  const fromText=norm(term)?rows.filter(r=>search(r,term)).slice(0,15).map(r=>({r})):null
  const found=fromText||((ai&&!data.tried)?rankScans(rows,[ai.title,ai.year,ai.legend,data.letters].join(' ')):data.results)
  const top=found[0],strong=top?.visual>=.9
+ const other=!term&&!ai&&data.other
  const canInstall=['downloadable','downloading','available'].includes(data.nano)
  const seed=term.trim()||ai?.title||tokens(data.letters).slice(0,4).join(' ')
  const recognized=ai&&[ai.title,ai.country,ai.year].filter(Boolean).join(' · ')
- const item={cat:data.cat||top?.r.cat||11,title:(term.trim()||ai?.title||top?.r.title||'Неизвестный предмет').slice(0,120),place:ai?.country||'',year:ai?.year||'',shots:data.shots,memo:[ai&&'Гипотеза Gemini Nano · '+recognized,ai?.features,ai?.legend||data.letters,paste,'Требуется проверка атрибуции.'].filter(Boolean).join('\n').slice(0,1450)}
+ const item={cat:other?.cat||data.cat||top?.r.cat||11,title:(term.trim()||ai?.title||other?.title||top?.r.title||'Неизвестный предмет').slice(0,120),place:ai?.country||'',year:ai?.year||'',shots:data.shots,memo:[ai&&'Гипотеза Gemini Nano · '+recognized,ai?.features,ai?.legend||data.letters,paste,'Требуется проверка атрибуции.'].filter(Boolean).join('\n').slice(0,1450)}
  const related=seed.length>=3?board.club.posts.filter(p=>p.kind==='identify'&&norm(p.title+' '+p.body).includes(norm(seed))).slice(0,3):[]
  if(propose)return <Propose {...{item,data,board}} back={()=>offer(false)}/>
  async function analyze(){
@@ -122,13 +123,14 @@ export default function ScanResult({data,show,save,again,board,Art,existing}){
  return <div className="stack result">
   <div className="scanLead">
    <Shot file={focused[0]}/>
-   <div><h3>{existing.length?'Похоже, уже есть':blank?'Не хватает деталей':strong?'Близкое сходство':term?'Поиск по каталогу':found.length?'Возможные совпадения':'Поможем определить'}</h3>
-   <small>{existing.length?'Проверьте свою коллекцию перед добавлением.':blank?'Добавьте резкий снимок при рассеянном свете.':strong?'Сверьте надписи и оборотную сторону.':found.length?'Версия требует проверки.':'Данных пока мало. Уточните надпись или спросите коллекционеров.'}</small></div>
+   <div><h3>{existing.length?'Похоже, уже есть':other?'Похожий предмет в другом разделе':blank?'Не хватает деталей':strong?'Близкое сходство':term?'Поиск по каталогу':found.length?'Возможные совпадения':'Поможем определить'}</h3>
+   <small>{existing.length?'Проверьте свою коллекцию перед добавлением.':other?'Вы выбрали «'+cats[data.cat]+'». Проверьте раздел «'+cats[other.cat]+'».':blank?'Добавьте резкий снимок при рассеянном свете.':strong?'Сверьте надписи и оборотную сторону.':found.length?'Версия требует проверки.':'Данных пока мало. Уточните надпись или спросите коллекционеров.'}</small></div>
   </div>
   {existing.map(r=><button className="candidate" key={r.item.id} onClick={()=>show(r)}><Art r={r}/><div><b>{r.title}</b><small>В вашей коллекции · Открыть</small></div></button>)}
-  <details className="trace"><summary>Где искали · {c.images} эталонов</summary>
-  <small>{c.personal>0&&<>Личных экземпляров · {c.personal}. </>}Кадров · {c.frames}. Выделено предметов · {c.crops}. {data.cat?cats[data.cat]:'Все категории'}.</small>
-  <small>Сравнение рисунка · {c.images} карточек с эталонами. {data.failed?'Не удалось запустить чтение надписей.':data.strong||existing.length?'Чтение текста пропущено из-за близкого сходства.':data.letters?'Поиск надписей · '+c.records.toLocaleString('ru')+' записей.':'Надёжно прочитать надпись не удалось.'}</small>
+  {other&&<button className="candidate" onClick={()=>show({...other,shots:data.shots})}><Art r={other}/><div><b>{other.title}</b><small>{[cats[other.cat],other.place,other.year].filter(Boolean).join(' · ')}</small><small>Открыть карточку →</small></div></button>}
+  <details className="trace"><summary>Где искали · эталонов {c.images}</summary>
+  <small>{c.personal>0&&<>Личных экземпляров · {c.personal}. </>}Кадров · {c.frames}. Выделено предметов · {c.crops}.</small>
+  <small>Сравнение рисунка по всем разделам. Карточек с фотоэталонами · {c.images}. {data.failed?'Не удалось запустить чтение надписей.':data.strong||data.other||existing.length?'Чтение текста пропущено из-за близкого сходства.':data.letters?'Поиск надписей · '+(data.cat?cats[data.cat]:'все категории')+'. Проверено записей · '+c.records.toLocaleString('ru')+'.':'Надёжно прочитать надпись не удалось.'}</small>
   <small>{c.archive?'Загружены каталог, The Met и Cleveland Museum of Art.':'Музейный архив не загрузился. Поиск ограничен встроенным каталогом.'} {ai?'Использован локальный Gemini Nano.':data.tried?'Gemini Nano не дал ответа.':'Облачный ИИ не вызывался.'} Подлинность по фото не устанавливается.</small>
   {data.letters&&<p>{data.letters.slice(0,260)}</p>}
   </details>
@@ -145,7 +147,7 @@ export default function ScanResult({data,show,save,again,board,Art,existing}){
    <button className="btn" onClick={analyze} disabled={!!progress}><ScanLine/>{progress||'Распознать с Gemini Nano'}</button>
    <small>{data.nano==='available'?'Анализ на устройстве.':'Chrome может загрузить несколько ГБ. Используйте Wi-Fi.'}</small>
   </div>}
-  {!strong&&<details className="assist" open={!found.length&&!ai&&!existing.length}>
+  {!strong&&<details className="assist" open={!other&&!found.length&&!ai&&!existing.length}>
    <summary>Спросить Gemini</summary>
    <div className="stack">
     {payload?<><small>Выберите Gemini в меню «Поделиться». В выбранное приложение уйдут вопрос и до двух первых кадров.</small><button className="btn" onClick={send}><Share2/>Передать кадры и вопрос</button></>:<small>Скопируйте вопрос, откройте Gemini и прикрепите фото. Ответ можно вставить здесь.</small>}

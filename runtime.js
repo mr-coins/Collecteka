@@ -1,3 +1,4 @@
+import {channelKey} from './channel.js'
 import editions,{enrich,museum} from './editions.js'
 import records from './catalog.json'
 
@@ -17,7 +18,7 @@ export function loadArchive(){
 // compressed photos, inside this origin. Reject stale writes from other tabs.
 function openStore() {
  return new Promise((resolve,reject)=>{
-  const r = indexedDB.open('collecteka-device-v1',1)
+  const r = indexedDB.open(channelKey('collecteka-device-v1'),1)
   r.onupgradeneeded = ()=>r.result.createObjectStore('collections')
   r.onsuccess = ()=>resolve(r.result)
   r.onerror = ()=>reject(r.error)
@@ -26,7 +27,7 @@ function openStore() {
 }
 export function deviceStore(slot='personal') {
  let fallback=false, failed=false, current=0
- const key='collecteka-device-v1'+(slot==='personal'?'':'-'+slot)
+ const key=channelKey('collecteka-device-v1')+(slot==='personal'?'':'-'+slot)
  async function transact(book) {
   const db=await openStore()
   try{

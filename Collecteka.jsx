@@ -1,3 +1,4 @@
+import {dev,channelKey} from './channel.js'
 'use client'
 import React,{useState,useRef,useEffect} from 'react'
 import {LibraryBig,Search,Settings2,Settings as Cog,UserRound,ScanLine,Upload,SlidersHorizontal,LayoutGrid,List,Bookmark,Plus,Check,X,ChevronDown,Coins,Banknote,Stamp,Watch,GalleryVerticalEnd,Medal,Award,Ticket,Badge,Amphora,Shapes,FolderPlus,FolderOpen,MessagesSquare,MessageCircle,Camera,RefreshCw,Pencil,Share2,BookOpen,Layers,ArrowUpDown,Ellipsis,ImagePlus,Copy,Clock3} from 'lucide-react'
@@ -105,9 +106,9 @@ export default function Collecteka(){
  const manager=(name,props={})=>open({name,...props})
  const close=()=>{if(!lock.current)open(m=>m?.prev||null)}
  function notify(msg){clearTimeout(timer.current);toast(msg);timer.current=setTimeout(()=>toast(''),4000)}
- function switchTheme(n){paint(n);document.documentElement.dataset.theme=themes[n];try{localStorage.setItem('cole-theme',String(n))}catch{}}
+ function switchTheme(n){paint(n);document.documentElement.dataset.theme=themes[n];try{localStorage.setItem(channelKey('cole-theme'),String(n))}catch{}}
  useEffect(()=>{
-  try{switchTheme(Number(localStorage.getItem('cole-theme'))||0);layout(Number(localStorage.getItem('cole-layout'))||0)}catch{}
+  try{switchTheme(Number(localStorage.getItem(channelKey('cole-theme')))||0);layout(Number(localStorage.getItem(channelKey('cole-layout')))||0)}catch{}
   const params=new URLSearchParams(location.search)
   const id=params.get('object'),scanMode=params.get('scan')
   if(params.get('view')==='community')setPage(2)
@@ -137,10 +138,10 @@ export default function Collecteka(){
     }
     const user=await api()
     local(user.guest);revision.current=user.rev||0
-    load(user.guest?JSON.parse(localStorage.getItem('cole-guest')||'null')||blank:user.book||blank)
+    load(user.guest?JSON.parse(localStorage.getItem(channelKey('cole-guest'))||'null')||blank:user.book||blank)
    }catch(e){
     if(onPages){notify(e.message);if(synced())open({name:'profile'});return}
-    try{load(JSON.parse(localStorage.getItem('cole-guest')||'null')||blank)}catch{}
+    try{load(JSON.parse(localStorage.getItem(channelKey('cole-guest'))||'null')||blank)}catch{}
     notify('Нет связи с аккаунтом. Работает гостевой режим.')
    }finally{initialized(true)}
   }
@@ -168,7 +169,7 @@ export default function Collecteka(){
     revision.current=rev
     try{await cloud.current.save(next)}catch{msg='Записи синхронизированы. Локальные снимки сохранить не удалось.'}
    }else if(onPages)await device.save(next)
-   else if(guest)localStorage.setItem('cole-guest',JSON.stringify(next))
+   else if(guest)localStorage.setItem(channelKey('cole-guest'),JSON.stringify(next))
    else revision.current=(await api({op:'save',book:next,rev:revision.current})).rev
    load(next)
    if(callback)callback();else open(null)
@@ -244,7 +245,7 @@ export default function Collecteka(){
  const clear=()=>{reset();expand(false);window.scrollTo(0,0)}
  return <>
  <header><div className="wrapPage top">
- <button className="brand" onClick={()=>go(0)}><img src={asset('favicon.svg')} alt=""/>Collecteka</button>
+ <button className="brand" onClick={()=>go(0)}><img src={asset('favicon.svg')} alt=""/>Collecteka{dev&&<span style={{fontSize:10,letterSpacing:1,color:"var(--accent)",border:"1px solid",padding:"3px 5px",borderRadius:5}}>DEV</span>}</button>
  <nav>{pages.map((p,i)=><button key={p} aria-current={i===page?'page':undefined} onClick={()=>go(i)}>{p}</button>)}</nav>
  <div className="tools">
  <div className={'search '+(mobile?'expanded':'')}><Search/><input type="text" ref={query} placeholder={page===2?'Найти тему':'Поиск'} aria-label="Поиск" value={q} onChange={e=>{type(e.target.value);if(!page){chooseFeed('all');write(e.target.value)}}} onKeyDown={e=>{if(e.key==='Escape')clear();if(e.key==='Enter'){e.currentTarget.blur();window.scrollTo(0,0)}}}/>
@@ -272,7 +273,7 @@ export default function Collecteka(){
  {!page&&<div className="feeds" aria-label="Подборки каталога">{feeds.map(([k,name,Icon])=><button key={k} className="desktopFeed" aria-pressed={feed===k} onClick={()=>{chooseFeed(k);sort({...filter,sort:'default'})}}><Icon/>{name}</button>)}<button className="compactFeed" onClick={()=>manager('feeds')}><SlidersHorizontal/>{feeds.find(x=>x[0]===feed)[1]}<ChevronDown/></button></div>}
  <div className="row">{page===1&&<>{iconBtn('Добавить по фото',()=>scan(),<ScanLine/>,'desktop')}<button className="btn primary" onClick={()=>edit({})}><Plus/>Предмет</button></>}
  {page!==2&&<><button className={'btn flat '+(filtered?'active':'')} aria-label="Фильтры" onClick={()=>manager('filters')}><SlidersHorizontal/><span>Фильтры</span></button>
- <div className="seg view">{[LayoutGrid,List].map((Icon,i)=><button key={i} className={view===i?'on':''} aria-label={i?'Список':'Сетка'} aria-pressed={view===i} onClick={()=>{layout(i);localStorage.setItem('cole-layout',i)}}><Icon/></button>)}</div></>}</div></section>
+ <div className="seg view">{[LayoutGrid,List].map((Icon,i)=><button key={i} className={view===i?'on':''} aria-label={i?'Список':'Сетка'} aria-pressed={view===i} onClick={()=>{layout(i);localStorage.setItem(channelKey('cole-layout'),i)}}><Icon/></button>)}</div></>}</div></section>
  {page===1&&<><div className="scroller"><button className={'chip '+(!group?'chosen':'')} onClick={()=>go(1)}>Все · {book.items.length}</button>
  <button className={'chip '+(starred?'chosen':'')} onClick={()=>go(1,'fav')}><Bookmark/>Закладки · {book.fav.length}</button>
  {book.groups.map(g=><button className={'chip '+(group===g.id?'chosen':'')} key={g.id} onClick={()=>go(1,g.id)}><FolderOpen/>{g.name}</button>)}

@@ -1,5 +1,6 @@
-const server='https://collecteka-community.chaossliders.chatgpt.site'
-const key='collecteka-access-v2',sync='collecteka-account-v2'
+import {dev,channelKey} from './channel.js'
+export const server=dev?'https://collecteka-dev-api.chaossliders.chatgpt.site':'https://collecteka-community.chaossliders.chatgpt.site'
+const key=channelKey('collecteka-access-v2'),sync=channelKey('collecteka-account-v2')
 function get(k){try{return localStorage.getItem(k)||''}catch{return ''}}
 let token=get(key)
 export const synced=()=>!!token&&get(sync)==='on'

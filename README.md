@@ -1,5 +1,9 @@
 # Collecteka
 
+[**Продакшн**](https://mr-coins.github.io/Collecteka/) · [**Тестовая версия**](https://mr-coins.github.io/Collecteka/dev/) · [Изменения](https://github.com/mr-coins/Collecteka/compare/main...dev) · [Сборки](https://github.com/mr-coins/Collecteka/actions/workflows/pages.yml)
+
+Версия и коммит указаны в настройках и в `version.json` каждой сборки. Публикация из `dev` сохраняет продакшн на исходниках `main`. Обсуждения, сессии и коллекции разделены по каналам. Обе страницы используют один origin, поэтому сюда попадает только проверенный код. [Порядок выпуска](AGENTS.md).
+
 **[Открыть Collecteka](https://mr-coins.github.io/Collecteka/)** · [Сразу к камере](https://mr-coins.github.io/Collecteka/?scan=photo) · [Обсуждения](https://mr-coins.github.io/Collecteka/?view=community) · [Профиль](https://mr-coins.github.io/Collecteka/?view=profile)
 
 Поиск, сканирование и чтение доступны без регистрации. Фото хранятся в браузере. В профиле можно подключить облачную копию записей, коллекций и закладок и войти на другом устройстве по одноразовому коду. В сообщениях можно использовать псевдоним. Примеры обсуждений отмечены и исключены из статистики.

@@ -12,6 +12,7 @@ self.addEventListener('fetch',event=>{
  const req=event.request,url=new URL(req.url)
  if(req.method!=='GET'||url.origin!==root.origin||!url.pathname.startsWith(root.pathname))return
  const file=url.pathname.slice(root.pathname.length)
+ if(file.startsWith('dev/')||file==='version.json')return
  const shell=req.mode==='navigate'&&(file===''||file==='index.html')
  if(!shell&&!/\.(js|css|webp|png|svg|woff2|traineddata|wasm|webmanifest|json)$/.test(file))return
  const key=shell?root.href:path(file)

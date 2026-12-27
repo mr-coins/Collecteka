@@ -1,7 +1,8 @@
 // Fail CI before deployment if the project path or public asset bundle regresses.
 import assert from 'node:assert/strict'
 import {existsSync, readFileSync, readdirSync} from 'node:fs'
-const base='/Collecteka/'
+const dev=process.env.COLLECTEKA_CHANNEL==='dev'
+const base=dev?'/Collecteka/dev/':'/Collecteka/'
 const dist=path=>readFileSync('dist/'+path,'utf8')
 const assets=readdirSync('dist/assets')
 const js=assets.filter(f=>f.endsWith('.js')).map(f=>dist('assets/'+f)).join('\n')
@@ -25,7 +26,13 @@ assert.deepEqual(JSON.parse(dist('supplement.json')),{})
 assert.doesNotMatch(js,/signin-with-chatgpt|collecteka\.chaossliders\.chatgpt\.site|ChatGPT/)
 for(const path of ['assets.zip','.env','.git','node_modules','local.js','service.js','schema.sql'])assert.ok(!existsSync('dist/'+path))
 console.log('GitHub Pages build checked for project URLs, catalog, PWA, private data exclusions and OCR.')
-assert.ok(js.includes('https://collecteka-community.chaossliders.chatgpt.site'))
+const build=JSON.parse(dist('version.json'))
+assert.equal(build.version,JSON.parse(readFileSync('package.json')).version)
+assert.equal(build.channel,dev?'dev':'main')
+assert.equal(build.commit,process.env.COLLECTEKA_COMMIT||'local')
+assert.ok(js.includes(dev?'https://collecteka-dev-api.chaossliders.chatgpt.site':'https://collecteka-community.chaossliders.chatgpt.site'))
+if(!dev)assert.doesNotMatch(build.version,/-dev/)
+console.log(build)
 const extra=JSON.parse(dist('museum.json'))
 assert.ok(extra.length>15000)
 assert.equal(new Set(extra.map(r=>r[0])).size,extra.length)

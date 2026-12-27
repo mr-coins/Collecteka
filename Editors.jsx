@@ -1,3 +1,4 @@
+import {dev,build} from './channel.js'
 import React,{useState,useEffect,useRef} from 'react'
 import {Check,Plus,Trash2,Camera,LockKeyhole,ImagePlus,Bookmark,FolderPlus,Download} from 'lucide-react'
 import {cats,hints,frame,readFrame,compress} from './match.js'
@@ -42,7 +43,10 @@ export function Settings({theme,switchTheme,book,profile}){
  return <div className="stack"><h3>Оформление</h3><div className="themes">{['Серая','Светлая','Ночная'].map((s,i)=><button className={i===theme?'selected':''} key={s} onClick={()=>switchTheme(i)}><span>{i===theme&&<Check/>}</span>{s}</button>)}</div>
  <hr/><button className="btn" onClick={profile}>Профиль и контакты</button>
  <button className="btn" onClick={exportBook}><Download/>Выгрузить записи в JSON</button><small>Выгрузка содержит личные записи и {onPages?'ваши снимки':'ссылки на сохранённые снимки'}. Не публикуйте этот файл.</small>
- <hr/><strong>Collecteka · 0.2</strong><small>В каталоге {catalog.length} записей. Сведения о торгах проверяются по ссылкам в карточках. Фотографии анализируются локально. Чтобы установить приложение, выберите в меню браузера «На экран Домой» или «Установить».</small><a target="_blank" rel="noreferrer" href="https://github.com/mr-coins/Collecteka">Код на GitHub</a></div>
+ <hr/><strong>Collecteka · {build.version} · {dev?'Тестовая версия':'Продакшн'}</strong>
+ {build.commit!=='local'&&<small>Сборка <a href={'https://github.com/mr-coins/Collecteka/commit/'+build.commit} target="_blank" rel="noreferrer">{build.commit.slice(0,8)}</a></small>}
+ {dev&&<small>Коллекции и обсуждения здесь отдельные. Тестовые данные не переносятся в основную версию.</small>}
+ {onPages&&<a href={dev?'/Collecteka/':'/Collecteka/dev/'} target="_blank" rel="noreferrer">{dev?'Открыть основную версию':'Открыть тестовую версию'}</a>}<small>В каталоге {catalog.length} записей. Сведения о торгах проверяются по ссылкам в карточках. Фотографии анализируются локально. Чтобы установить приложение, выберите в меню браузера «На экран Домой» или «Установить».</small><a target="_blank" rel="noreferrer" href="https://github.com/mr-coins/Collecteka">Код на GitHub</a></div>
 }
 export function GroupForm({book,save,existing,after}){
  return <form className="stack" onSubmit={e=>{

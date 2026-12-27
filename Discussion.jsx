@@ -1,3 +1,4 @@
+import {channelKey} from './channel.js'
 import React,{useState,useEffect,useRef} from 'react'
 import {Reply,ThumbsUp,ThumbsDown,Flag,Trash2,Link,Send,Plus,RefreshCw,UserRound,MessageCircle,Tags,Bell,BellRing,MessagesSquare,Check,BookOpen} from 'lucide-react'
 import {onPages} from './runtime.js'
@@ -18,7 +19,7 @@ export const signIn=null
 export const kinds={talk:'Обсуждение',identify:'Определение',authentic:'Подлинность',price:'Оценка',history:'История',wanted:'Ищу',exchange:'Обмен'}
 const trade=p=>['exchange','wanted'].includes(p.kind)
 const time=p=>p.demo?'Пример':new Date(p.created).toLocaleString('ru',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})
-function read(key,fallback){try{return JSON.parse(localStorage.getItem(key)??'null')??fallback}catch{return fallback}}
+function read(key,fallback){try{return JSON.parse(localStorage.getItem(channelKey(key))??'null')??fallback}catch{return fallback}}
 export function useCommunity(){
  const [posts,fill]=useState([]),[demo,examples]=useState(()=>read('club-demo',true)),[following,follow]=useState(()=>read('club-follow',[]))
  const [error,failed]=useState(''),[sync,syncing]=useState(false)
@@ -30,7 +31,7 @@ export function useCommunity(){
   catch{if(tick.current===id)failed('Нет связи с обсуждениями. Попробуйте обновить.')}finally{if(id===tick.current)syncing(false)}
  }
  useEffect(()=>{refresh();const t=setInterval(()=>{if(!document.hidden)refresh()},90000);return ()=>clearInterval(t)},[])
- function toggle(which,value,set){set(value);try{localStorage.setItem(which,JSON.stringify(value))}catch{}}
+ function toggle(which,value,set){set(value);try{localStorage.setItem(channelKey(which),JSON.stringify(value))}catch{}}
  return {posts,error,refresh,sync,demo,examples:()=>toggle('club-demo',!demo,examples),following,watch:id=>toggle('club-follow',following.includes(id)?following.filter(t=>t!==id):[id,...following],follow)}
 }
 export function Discussion({record,open,notify,ensure,q='',club,section='all',show,globalCat=0}){

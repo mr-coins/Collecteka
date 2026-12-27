@@ -1,5 +1,5 @@
 {
- "name":"collecteka","version":"0.1.0","private":true,"type":"module",
+ "name":"collecteka","version":"0.2.0","private":true,"type":"module",
  "engines":{"node":">=22.13.0"},
  "scripts":{"dev":"vite","build":"vite build","build:pages":"vite build --mode pages && node check-pages.js","test":"node --test web.test.js camera.test.js discovery.test.js"},
  "dependencies":{"react":"19.2.6","react-dom":"19.2.6","lucide-react":"1.31.0"},

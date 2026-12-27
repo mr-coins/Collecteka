@@ -1,7 +1,7 @@
 import {findText} from './discover.js'
 import catalog,{asset,loadArchive} from './runtime.js'
 import patterns from './patterns.json'
-import {objectBox,compareLibrary,rankScans,tokens} from './vision.js'
+import {objectBox,compareLibrary,rankScans,tokens,duplicates} from './vision.js'
 import {nanoStatus,localVision} from './intelligence.js'
 import {fingerprint} from './fingerprint.js'
 
@@ -110,7 +110,18 @@ function signatures(f,crop){
  }
  return prints.filter(Boolean)
 }
-export async function match(frames,report,cat,signal){
+export async function personalPrints(photos){
+ const keys=new Set()
+ for(const url of photos){
+  if(!url.startsWith('data:image/'))continue
+  try{
+   const [f]=await readFrame(url)
+   for(const c of [f,isolate(f)])keys.add(fingerprint(pixels(frame(c,96))))
+  }catch{}
+ }
+ return [...keys].filter(Boolean)
+}
+export async function match(frames,report,cat,signal,items=[]){
  report('Выделяем предмет на фото')
  const preload=Promise.all([
   timeout(loadArchive(),7500).catch(()=>0),
@@ -130,13 +141,14 @@ export async function match(frames,report,cat,signal){
  const refs={...patterns,...more}
  const rows=cat?catalog.filter(r=>r.cat===cat):catalog
  const selected=Object.fromEntries(rows.filter(r=>refs[r.id]).map(r=>[r.id,refs[r.id]]))
- const coverage={archive:!!archive,images:Object.keys(selected).length,records:rows.length,frames:frames.length,crops:objects.filter((c,i)=>c!==frames[i]).length}
+ const personal=duplicates([...samples],items,cat)
+ const coverage={personal:personal.checked,archive:!!archive,images:Object.keys(selected).length,records:rows.length,frames:frames.length,crops:objects.filter((c,i)=>c!==frames[i]).length}
  report('Сравниваем с эталонами · '+coverage.images)
  const visuals=compareLibrary([...samples],selected)
  let results=rankScans(rows,'',visuals),letters='',failed=false,ai=null,tried=false
  const strong=results[0]?.visual>=.9
  const focused=await Promise.all(objects.slice(0,2).map(c=>compress(frame(c,1050))))
- if(!strong&&samples.size){
+ if(!strong&&samples.size&&!personal.ids.length){
   report('Читаем надписи · '+coverage.records.toLocaleString('ru')+' записей')
   const controller=new AbortController()
   try{letters=await timeout(lettering(objects,AbortSignal.any([signal,controller.signal])),17000)}catch{failed=true}
@@ -148,5 +160,5 @@ export async function match(frames,report,cat,signal){
   }
   results=rankScans(rows,[letters,ai?.title,ai?.year,ai?.legend].join(' '),visuals)
  }
- return {letters:tokens(letters).length?letters:'',failed,results,coverage,strong,nano,ai,tried,focused,blank:!samples.size}
+ return {duplicates:personal.ids,letters:tokens(letters).length?letters:'',failed,results,coverage,strong,nano,ai,tried,focused,blank:!samples.size}
 }

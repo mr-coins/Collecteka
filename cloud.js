@@ -16,10 +16,10 @@ export async function rpc(path='/api',data,access=token){
  if(!r.ok){const e=Error(x.error||'Не удалось выполнить действие');e.status=r.status;throw e}
  return x
 }
-export const remoteBook=book=>({...book,items:book.items.map(i=>({...i,photos:[]}))})
+export const remoteBook=book=>({...book,items:book.items.map(({localPrints,...i})=>({...i,photos:[]}))})
 export function localPhotos(book,previous){
- const images=new Map(previous?.items?.map(i=>[i.id,i.photos])||[])
- return {...book,items:book.items.map(i=>({...i,photos:images.get(i.id)||[]}))}
+ const images=new Map(previous?.items?.map(i=>[i.id,{photos:i.photos,...(i.localPrints?{localPrints:i.localPrints}:{})}])||[])
+ return {...book,items:book.items.map(({localPrints,...i})=>({...i,...(images.get(i.id)||{photos:[]})}))}
 }
 let pending
 export async function participant(){

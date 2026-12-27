@@ -5,7 +5,7 @@ import {frame,compress,readFrame,match,cats,hints} from './match.js'
 import CameraHelp from './CameraHelp.jsx'
 import {cameraSession,device} from './camera.js'
 
-export default function Scanner({onResult,initial,mode,notify,launch}){
+export default function Scanner({sample,items,onResult,initial,mode,notify,launch}){
  const session=useRef(null),passive=useRef(!!launch)
  const mobile=['android','ios'].includes(device(navigator.userAgent,navigator.maxTouchPoints))
  const [phase,phaseChange]=useState('waiting')
@@ -106,7 +106,7 @@ export default function Scanner({onResult,initial,mode,notify,launch}){
    show(false)
    analysis.current?.abort()
    analysis.current=new AbortController()
-   const result=await match(frames,report,cat,analysis.current.signal)
+   const result=await match(frames,report,cat,analysis.current.signal,items)
    const shots=await Promise.all(frames.slice(0,8).map(v=>compress(v)))
    if(active.current)onResult({...result,shots,cat,thread:crypto.randomUUID()})
   }catch(e){if(active.current&&e.name!=='AbortError')notify('Не удалось прочитать файл. Попробуйте JPEG, PNG или короткое видео.')}
@@ -120,6 +120,7 @@ export default function Scanner({onResult,initial,mode,notify,launch}){
  function gallery(){upload.current?.click()}
  function resume(){passive.current=false;phaseChange('waiting');show(true)}
  return <div className="stack">
+ {sample&&!busy&&<small>Пример из открытого каталога. Нажмите «Распознать» или замените кадр своим.</small>}
  <input hidden ref={native} type="file" accept={movie?'video/*':'image/*'} capture="environment" onChange={load}/>
  <input hidden ref={upload} type="file" accept="image/*,video/*" multiple onChange={load}/>
  {busy?<div className="empty"><LoaderCircle className="spin"/><h3>{busy}</h3><p>Обработка идёт на этом устройстве</p></div>:<>

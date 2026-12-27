@@ -1,7 +1,7 @@
 import {dev,build} from './channel.js'
 import React,{useState,useEffect,useRef} from 'react'
 import {Check,Plus,Trash2,Camera,LockKeyhole,ImagePlus,Bookmark,FolderPlus,Download} from 'lucide-react'
-import {cats,hints,frame,readFrame,compress} from './match.js'
+import {cats,hints,frame,readFrame,compress,personalPrints} from './match.js'
 import {api,signIn} from './Discussion.jsx'
 import catalog,{onPages} from './runtime.js'
 
@@ -45,6 +45,7 @@ export function Settings({theme,switchTheme,book,profile}){
  <button className="btn" onClick={exportBook}><Download/>Выгрузить записи в JSON</button><small>Выгрузка содержит личные записи и {onPages?'ваши снимки':'ссылки на сохранённые снимки'}. Не публикуйте этот файл.</small>
  <hr/><strong>Collecteka · {build.version} · {dev?'Тестовая версия':'Продакшн'}</strong>
  {build.commit!=='local'&&<small>Сборка <a href={'https://github.com/mr-coins/Collecteka/commit/'+build.commit} target="_blank" rel="noreferrer">{build.commit.slice(0,8)}</a></small>}
+ {dev&&<a href="/Collecteka/dev/?sample=m" target="_blank" rel="noreferrer">Попробовать сканер на примере</a>}
  {dev&&<small>Коллекции и обсуждения здесь отдельные. Тестовые данные не переносятся в основную версию.</small>}
  {onPages&&<a href={dev?'/Collecteka/':'/Collecteka/dev/'} target="_blank" rel="noreferrer">{dev?'Открыть основную версию':'Открыть тестовую версию'}</a>}<small>В каталоге {catalog.length} записей. Сведения о торгах проверяются по ссылкам в карточках. Фотографии анализируются локально. Чтобы установить приложение, выберите в меню браузера «На экран Домой» или «Установить».</small><a target="_blank" rel="noreferrer" href="https://github.com/mr-coins/Collecteka">Код на GitHub</a></div>
 }
@@ -91,8 +92,9 @@ export function ItemForm({r,book,save,notify,guest,group,after,remove}){
      try{ids.push(frame((await readFrame(uri))[0],680).toDataURL('image/jpeg',.7))}finally{URL.revokeObjectURL(uri)}
     }else ids.push((await api(f,'/api?op=media')).id)
    }
+   const localPrints=onPages&&ids.length?await personalPrints(ids):[]
    const value=data.value!==''?Number(data.value):null,history=old?.history||[]
-   const item={id:old?.id||crypto.randomUUID(),ref:ref?.id||'',group:g.id,title:data.title.trim(),cat,place:data.place,year:data.year,memo:data.memo,tags:[...new Set([...required,...split(data.tags)])],photos:ids,created:old?.created||Date.now(),value,currency:data.currency,history:value!==null&&(value!==old?.value||data.currency!==old?.currency)?[...history,[Date.now(),value,data.currency]]:history}
+   const item={id:old?.id||crypto.randomUUID(),ref:ref?.id||'',group:g.id,title:data.title.trim(),cat,place:data.place,year:data.year,memo:data.memo,tags:[...new Set([...required,...split(data.tags)])],photos:ids,...(localPrints.length?{localPrints}:{}),created:old?.created||Date.now(),value,currency:data.currency,history:value!==null&&(value!==old?.value||data.currency!==old?.currency)?[...history,[Date.now(),value,data.currency]]:history}
    await save({...book,groups:gid==='new'?[...book.groups,g]:book.groups,items:old?book.items.map(i=>i.id===old.id?item:i):[item,...book.items]},()=>after(g.id))
   }catch(e){notify(e.message)}finally{wait(false)}
  }

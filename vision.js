@@ -99,3 +99,11 @@ function circle(light,w,h){
  }
  return winner
 }
+
+// Personal descriptors are keyed by local item ID, never by public catalogue ID.
+export function duplicates(samples,items,cat){
+ const eligible=items.filter(i=>i.photos?.length&&i.localPrints?.length&&(!cat||i.cat===cat))
+ const scores=compareLibrary(samples,Object.fromEntries(eligible.map(i=>[i.id,i.localPrints])))
+ return {checked:eligible.length,ids:eligible.filter(i=>scores.get(i.id)>=.87)
+  .sort((a,b)=>scores.get(b.id)-scores.get(a.id)).slice(0,3).map(i=>i.id)}
+}

@@ -99,6 +99,11 @@ export default function Collecteka(){
   const id=params.get('object'),scanMode=params.get('scan')
   if(params.get('view')==='community')setPage(2)
   if(params.get('view')==='profile')manager('profile')
+  if(dev&&!id&&!scanMode&&params.get('sample')==='m'){
+   fetch(asset('m.webp')).then(r=>{if(!r.ok)throw Error();return r.blob()}).then(f=>{
+    open(current=>current||{name:'scan',mode:'upload',files:[f],sample:true})
+   }).catch(()=>notify('Пример не загрузился. Выберите своё фото.'))
+  }
   if(scanMode==='video'||scanMode==='photo'){
    const cat=Number(params.get('cat'))
    manager('scan',{mode:'live',launch:{movie:scanMode==='video',cat:Number.isInteger(cat)&&cat>=0&&cat<cats.length?cat:0}})
@@ -285,8 +290,8 @@ export default function Collecteka(){
  {m==='settings'&&<Settings {...{theme,switchTheme,book,profile}}/>}
  {m==='profile'&&!ready&&<p>Загружаем профиль…</p>}
  {m==='profile'&&ready&&<div className="stack">{onPages&&<Account {...common}/>}{(!onPages||!synced()||account)&&<Profile {...common}/>}</div>}
- {m==='scan'&&<Scanner launch={modal.launch} mode={modal.mode} initial={modal.files} notify={notify} onResult={data=>manager('matches',{data})}/>}
- {m==='matches'&&<ScanResult board={board} Art={Art} data={modal.data} show={show} save={edit} again={()=>scan()}/>}
+ {m==='scan'&&<Scanner sample={modal.sample} items={book.items} launch={modal.launch} mode={modal.mode} initial={modal.files} notify={notify} onResult={data=>manager('matches',{data})}/>}
+ {m==='matches'&&<ScanResult existing={book.items.filter(i=>modal.data.duplicates.includes(i.id)).map(listing)} board={board} Art={Art} data={modal.data} show={show} save={edit} again={()=>scan()}/>}
  {m==='feeds'&&<div className="stack feedMenu">{feeds.map(([k,name,Icon])=><button key={k} aria-pressed={feed===k} onClick={()=>{chooseFeed(k);sort({...filter,sort:'default'});close()}}><Icon/><span>{name}<small>{feedHints[k]||'Все категории, музейные записи и справочник'}</small></span>{k===feed&&<Check/>}</button>)}</div>}
  {m==='categories'&&<div className="row wrap">{categories.map(chip)}</div>}
  {m==='filters'&&<Filters rows={categoryRows} cat={cat} feed={feed} filter={filter} apply={v=>{sort(v);close()}}/>}

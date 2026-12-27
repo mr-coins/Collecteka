@@ -57,3 +57,15 @@ test('External lookup forwards only typed text and uses stable article IDs',asyn
   assert.equal((await sources('Баден',new AbortController().signal))[0].url,'https://ru.wikipedia.org/?curid=12')
  }finally{globalThis.fetch=previous}
 })
+import {duplicates} from './vision.js'
+import {remoteBook,localPhotos} from './cloud.js'
+test('Private matches use the local instance and never travel over sync',()=>{
+ const key='ab'.repeat(50)
+ const book={items:[{id:'x',cat:1,photos:['data:image/jpeg'],localPrints:[key]}]}
+ assert.deepEqual(duplicates([key],book.items,0),{checked:1,ids:['x']})
+ assert.deepEqual(duplicates([key],book.items,4).ids,[])
+ const remote=remoteBook(book)
+ assert.ok(!JSON.stringify(remote).includes(key))
+ assert.deepEqual(localPhotos(remote,book),book)
+ assert.equal(localPhotos(book,null).items[0].localPrints,undefined)
+})

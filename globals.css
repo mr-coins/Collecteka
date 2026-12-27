@@ -493,7 +493,7 @@ main{padding-top:20px}
 .scanLead small{line-height:1.4}
 .trace summary,.assist summary{color:var(--accent);font-weight:620;font-size:.92rem;padding:6px 0}
 .trace small,.trace p,.assist .stack{margin-top:8px;overflow-wrap:anywhere}
-.scanOptions,.lookup,.assist .stack,.resultsAct{gap:10px}
+.scanOptions,.sourcesList,.assist .stack,.resultsAct{gap:10px}
 .scanOptions{display:grid;grid-template-columns:minmax(0,1fr)}
 .scanOptions:empty{display:none}
 .scanOptions .candidate .art{width:85px;min-height:85px;align-self:stretch;flex-shrink:0}
@@ -504,9 +504,9 @@ main{padding-top:20px}
 .scanInput>svg{position:absolute;left:13px;top:13px;color:var(--muted)}
 .scanInput input[type=search]:not([hidden]){padding-left:41px}
 .thumb.marked{border:2px solid var(--accent);color:var(--accent);background:var(--mint)}
-.lookup a,.assist a{font-size:.88rem;display:inline-flex;align-items:center;gap:3px}
-.lookup .sourceHit{display:block}
-.lookup a svg{width:15px;height:15px}
+.sourcesList a,.assist a{font-size:.88rem;display:inline-flex;align-items:center;gap:3px}
+.sourcesList .sourceHit{display:block}
+.sourcesList a svg{width:15px;height:15px}
 .assist{padding:10px 14px;border-radius:14px;background:var(--panel)}
 .assist .btn,.assist textarea:not([hidden]){background:var(--card)}
 .resultsAct{border-top:1px solid var(--line);padding-top:15px}

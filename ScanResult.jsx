@@ -30,12 +30,12 @@ function Propose({data,item,back,board}){
   sent.current=true;wait(true);fail('')
   const fields=Object.fromEntries(new FormData(e.currentTarget))
   try{
-   const title=fields.title.trim(),body=fields.body.trim()
+   const title=fields.title.trim(),body=[fields.body.trim(),fields.diameter.trim()&&'Размер · '+fields.diameter.trim()+' мм',fields.weight.trim()&&'Вес · '+fields.weight.trim()+' г'].filter(Boolean).join('\n')
    if(!title||!body)throw Error('Добавьте название и описание находки')
    const preview=photo>=0?await thumbnail(data.shots[photo]):''
    await board.ensure()
    await api({op:'post',thread:data.thread,kind:'identify',title,topic:fields.topic,body,source:fields.source,incognito:!!fields.anon,publishImage:photo>=0,preview})
-   board.club.watch(data.thread)
+   if(!board.club.following.includes(data.thread))board.club.watch(data.thread)
    await board.club.refresh()
    board.open({id:data.thread,title,cat:Number(fields.topic)})
   }catch(err){fail(err.message);sent.current=false;wait(false)}
@@ -46,6 +46,10 @@ function Propose({data,item,back,board}){
   <label>Краткое название<input required name="title" maxLength={120} defaultValue={item.title}/></label>
   <label>Раздел<select name="topic" defaultValue={item.cat}>{cats.slice(1).map((s,i)=><option value={i+1} key={i}>{s}</option>)}</select></label>
   <label>Что нужно проверить<textarea name="body" rows={4} maxLength={2800} required defaultValue={cleanText(item.memo)||'Помогите определить выпуск. Какие детали стоит проверить?'}/></label>
+  <details><summary>Размер и вес, если известны</summary><div className="fields">
+  <label>Размер, мм<input name="diameter" inputMode="decimal" placeholder="Например, 17,5–18" maxLength={30}/></label>
+  <label>Вес, г<input name="weight" inputMode="decimal" placeholder="Например, 3,12" maxLength={24}/></label>
+  </div></details>
   <input type="url" pattern="https://.+" placeholder="Ссылка на каталог или архив, если есть" name="source" maxLength={960} aria-label="Источник"/>
   <div><b>Публичное фото</b><small>Выберите один кадр по желанию. Проверьте, что в нём нет личных данных.</small></div>
   <div className="thumbs"><button type="button" className={'thumb '+(photo<0?'chosen marked':'')} onClick={()=>pick(-1)} aria-pressed={photo<0}>Без фото</button>
@@ -73,7 +77,7 @@ function ReferenceSearch({text}){
  }
  if(text.trim().length<2)return null
  const q=encodeURIComponent(text.trim().slice(0,120))
- return <div className="stack lookup">
+ return <div className="stack sourcesList">
   <button className="link" disabled={loading} onClick={lookup}><BookOpen/>{loading?'Ищем…':'Искать текст в Википедии'}</button>
   {error&&<small role="alert">{error}</small>}
   {items?.length===0&&<small>В Википедии нет точного ответа. Попробуйте название или надпись без года.</small>}
@@ -84,15 +88,16 @@ function ReferenceSearch({text}){
  </div>
 }
 
-export default function ScanResult({data,show,save,again,board,Art}){
- const [term,change]=useState(''),[propose,offer]=useState(false),[ai,result]=useState(data.ai)
- const [progress,update]=useState(''),[message,note]=useState(''),[paste,write]=useState('')
+export default function ScanResult({data,show,save,again,board,Art,existing}){
+ const [term,change]=useState(data.query||''),[propose,offer]=useState(false),[ai,result]=useState(data.ai)
+ const [progress,update]=useState(''),[message,note]=useState(''),[paste,write]=useState(data.notes||'')
+ useEffect(()=>{data.query=term;data.notes=paste;data.ai=ai},[term,paste,ai])
  const alive=useRef(new AbortController())
  useEffect(()=>()=>alive.current.abort(),[])
  const {coverage:c,blank,focused}=data
  const rows=data.cat?catalog.filter(r=>r.cat===data.cat):catalog
  const fromText=norm(term)?rows.filter(r=>search(r,term)).slice(0,15).map(r=>({r})):null
- const found=fromText||((ai&&ai!==data.ai)?rankScans(rows,[ai.title,ai.year,ai.legend,data.letters].join(' ')):data.results)
+ const found=fromText||((ai&&!data.tried)?rankScans(rows,[ai.title,ai.year,ai.legend,data.letters].join(' ')):data.results)
  const top=found[0],strong=top?.visual>=.9
  const canInstall=['downloadable','downloading','available'].includes(data.nano)
  const seed=term.trim()||ai?.title||tokens(data.letters).slice(0,4).join(' ')
@@ -117,12 +122,13 @@ export default function ScanResult({data,show,save,again,board,Art}){
  return <div className="stack result">
   <div className="scanLead">
    <Shot file={focused[0]}/>
-   <div><h3>{blank?'Не хватает деталей':strong?'Близкое сходство':term?'Поиск по каталогу':found.length?'Возможные совпадения':'Поможем определить'}</h3>
-   <small>{blank?'Добавьте резкий снимок при рассеянном свете.':strong?'Сверьте надписи и оборотную сторону.':found.length?'Версия требует проверки.':'Данных пока мало. Уточните надпись или спросите коллекционеров.'}</small></div>
+   <div><h3>{existing.length?'Похоже, уже есть':blank?'Не хватает деталей':strong?'Близкое сходство':term?'Поиск по каталогу':found.length?'Возможные совпадения':'Поможем определить'}</h3>
+   <small>{existing.length?'Проверьте свою коллекцию перед добавлением.':blank?'Добавьте резкий снимок при рассеянном свете.':strong?'Сверьте надписи и оборотную сторону.':found.length?'Версия требует проверки.':'Данных пока мало. Уточните надпись или спросите коллекционеров.'}</small></div>
   </div>
+  {existing.map(r=><button className="candidate" key={r.item.id} onClick={()=>show(r)}><Art r={r}/><div><b>{r.title}</b><small>В вашей коллекции · Открыть</small></div></button>)}
   <details className="trace"><summary>Где искали · {c.images} эталонов</summary>
-  <small>Кадров · {c.frames}. Выделено предметов · {c.crops}. {data.cat?cats[data.cat]:'Все категории'}.</small>
-  <small>Сравнение рисунка · {c.images} карточек с эталонами. {data.failed?'Не удалось запустить чтение надписей.':data.strong?'Чтение текста пропущено из-за близкого сходства.':data.letters?'Поиск надписей · '+c.records.toLocaleString('ru')+' записей.':'Надёжно прочитать надпись не удалось.'}</small>
+  <small>{c.personal>0&&<>Личных экземпляров · {c.personal}. </>}Кадров · {c.frames}. Выделено предметов · {c.crops}. {data.cat?cats[data.cat]:'Все категории'}.</small>
+  <small>Сравнение рисунка · {c.images} карточек с эталонами. {data.failed?'Не удалось запустить чтение надписей.':data.strong||existing.length?'Чтение текста пропущено из-за близкого сходства.':data.letters?'Поиск надписей · '+c.records.toLocaleString('ru')+' записей.':'Надёжно прочитать надпись не удалось.'}</small>
   <small>{c.archive?'Загружены каталог, The Met и Cleveland Museum of Art.':'Музейный архив не загрузился. Поиск ограничен встроенным каталогом.'} {ai?'Использован локальный Gemini Nano.':data.tried?'Gemini Nano не дал ответа.':'Облачный ИИ не вызывался.'} Подлинность по фото не устанавливается.</small>
   {data.letters&&<p>{data.letters.slice(0,260)}</p>}
   </details>
@@ -139,18 +145,18 @@ export default function ScanResult({data,show,save,again,board,Art}){
    <button className="btn" onClick={analyze} disabled={!!progress}><ScanLine/>{progress||'Распознать с Gemini Nano'}</button>
    <small>{data.nano==='available'?'Анализ на устройстве.':'Chrome может загрузить несколько ГБ. Используйте Wi-Fi.'}</small>
   </div>}
-  {!strong&&<details className="assist" open={!found.length&&!ai}>
+  {!strong&&<details className="assist" open={!found.length&&!ai&&!existing.length}>
    <summary>Спросить Gemini</summary>
    <div className="stack">
     {payload?<><small>Выберите Gemini в меню «Поделиться». В выбранное приложение уйдут вопрос и до двух первых кадров.</small><button className="btn" onClick={send}><Share2/>Передать кадры и вопрос</button></>:<small>Скопируйте вопрос, откройте Gemini и прикрепите фото. Ответ можно вставить здесь.</small>}
     <div className="row wrap"><button className="link" onClick={copy}><Copy/>Скопировать вопрос</button><a className="push" href="https://gemini.google.com/app" target="_blank" rel="noreferrer">Открыть Gemini ↗</a></div>
-    <textarea rows={2} aria-label="Ответ Gemini" placeholder="Вставьте ответ для карточки находки" value={paste} maxLength={1150} onChange={e=>{const t=e.target.value;write(t);if(!term&&t.length>4)change(t.split('\n')[0].replaceAll('*','').slice(0,100))}}/>
+    <textarea rows={2} aria-label="Ответ Gemini" placeholder="Вставьте ответ для карточки находки" value={paste} maxLength={1150} onChange={e=>{const t=e.target.value;write(t);if(!term&&t.length>4&&e.nativeEvent.inputType==='insertFromPaste')change(t.split('\n')[0].replaceAll('*','').slice(0,100))}}/>
     <small>Ответ сохранится как версия для проверки. Автоматического обмена с приложением Gemini нет.</small>
    </div>
   </details>}
   {message&&<small role="status">{message}</small>}
   <div className="stack resultsAct">
-   {strong&&<button className="btn primary" onClick={()=>save({...top.r,shots:data.shots})}><Plus/>Добавить в коллекцию</button>}
+   {strong&&<button className="btn primary" onClick={()=>save({...top.r,shots:data.shots})}><Plus/>{existing.length?'Добавить ещё один экземпляр':'Добавить в коллекцию'}</button>}
    <button className={'btn '+(strong?'':'primary')} onClick={()=>offer(true)}><MessagesSquare/>Предложить на проверку</button>
    <div className="row between wrap">{!strong&&<button className="link" onClick={()=>save(item)}><Plus/>Сохранить у себя</button>}<button className="link" onClick={again}><Camera/>Переснять</button></div>
   </div>

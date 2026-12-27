@@ -1,3 +1,4 @@
+import {gunzipSync} from 'node:zlib'
 import {defineConfig} from 'vite'
 import {unzipSync} from 'fflate'
 import {readFileSync,mkdirSync,writeFileSync} from 'node:fs'
@@ -17,6 +18,8 @@ for(const size of [192,512]){
  writeFileSync(root+sep+name,readFileSync(name))
 }
 writeFileSync(root+sep+"museum.json",unzipSync(readFileSync("museum.zip"))["museum.json"])
+writeFileSync('public/ocr/rus.traineddata',gunzipSync(readFileSync('node_modules/@tesseract.js-data/rus/4.0.0_best_int/rus.traineddata.gz')))
+writeFileSync('public/reference-archive.json','{}')
 const manifest=JSON.parse(readFileSync('public/manifest.webmanifest','utf8'))
 writeFileSync(root+sep+'version.json',JSON.stringify(build))
 if(dev){manifest.name='Collecteka Dev';manifest.short_name='Collecteka Dev'}

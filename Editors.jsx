@@ -109,7 +109,7 @@ export function ItemForm({r,book,save,notify,guest,group,after,remove}){
  <label>Ваши теги<input name="tags" maxLength={280} placeholder="Например, животные, серебро" defaultValue={old?.tags.filter(v=>!required.includes(v)).join(', ')}/></label>
  <details open={!!old}><summary>Описание и личная оценка</summary>
  <div className="stack"><div className="fields"><label>Страна<input name="place" maxLength={64} defaultValue={r.place}/></label><label>Год или период<input name="year" maxLength={48} defaultValue={r.year}/></label></div>
- <label>Состояние и детали<textarea name="memo" placeholder={hints[cat]} defaultValue={old?.memo} maxLength={1500}/></label>
+ <label>Состояние и детали<textarea name="memo" placeholder={hints[cat]} defaultValue={old?.memo??r.memo} maxLength={1500}/></label>
  <div className="fields"><label>Моя оценка<input name="value" type="number" min="0" step=".01" max="100000000000" defaultValue={old?.value??''}/></label><label>Валюта<select name="currency" defaultValue={old?.currency||'EUR'}>{['EUR','USD','UAH','PLN','GBP','RUB','KZT','CHF','CAD','BYN'].map(v=><option key={v}>{v}</option>)}</select></label></div></div></details>
  <small><LockKeyhole/> {guest?'Сохранится только в этом браузере':'Сохранится в вашем личном аккаунте'}{photos.length?' вместе со снимками':''}</small>
  <button className="btn primary" disabled={busy}>{busy?'Сохраняем…':old?'Сохранить изменения':'Добавить в коллекцию'}</button>

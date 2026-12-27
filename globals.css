@@ -484,3 +484,32 @@ main{padding-top:20px}
  .feeds .compactFeed:after{content:'Сменить'}
 }
 @media(max-width:350px){.hero p{max-width:70%}.hero .btn{padding:0 4px}.hero:before{background-position:calc(100% + 124px) 14%;background-size:auto 66%}.quick{gap:10px}}
+
+/* Scan, research, review */
+.result{gap:14px}
+.scanLead{display:grid;grid-template-columns:86px 1fr;align-items:center;gap:15px}
+.scanLead img{width:86px;height:86px;object-fit:contain;border-radius:14px;background:var(--panel)}
+.scanLead h3{font-size:1.14rem;line-height:1.2;margin:0 0 6px}
+.scanLead small{line-height:1.4}
+.trace summary,.assist summary{color:var(--accent);font-weight:620;font-size:.92rem;padding:6px 0}
+.trace small,.trace p,.assist .stack{margin-top:8px;overflow-wrap:anywhere}
+.scanOptions,.lookup,.assist .stack,.resultsAct{gap:10px}
+.scanOptions{display:grid;grid-template-columns:minmax(0,1fr)}
+.scanOptions:empty{display:none}
+.scanOptions .candidate .art{width:85px;min-height:85px;align-self:stretch;flex-shrink:0}
+.scanOptions .candidate{gap:12px;overflow-wrap:anywhere}
+.scanOptions .candidate b{display:block;font-size:.95rem;padding-top:7px}
+.scanOptions .candidate small:last-child{padding-bottom:7px}
+.scanInput{position:relative}
+.scanInput>svg{position:absolute;left:13px;top:13px;color:var(--muted)}
+.scanInput input[type=search]:not([hidden]){padding-left:41px}
+.thumb.marked{border:2px solid var(--accent);color:var(--accent);background:var(--mint)}
+.lookup a,.assist a{font-size:.88rem;display:inline-flex;align-items:center;gap:3px}
+.lookup .sourceHit{display:block}
+.lookup a svg{width:15px;height:15px}
+.assist{padding:10px 14px;border-radius:14px;background:var(--panel)}
+.assist .btn,.assist textarea:not([hidden]){background:var(--card)}
+.resultsAct{border-top:1px solid var(--line);padding-top:15px}
+.post img.evidence{object-fit:contain;max-width:100%;max-height:380px;border-radius:12px}
+.reviewNote{font-size:.88rem;color:var(--accent);font-weight:580}
+@media(max-width:445px){.result .btn{height:auto;min-height:46px;white-space:normal;padding:9px}.result .link{white-space:normal}.scanLead{grid-template-columns:74px 1fr}.scanLead img{width:74px;height:74px}.result .candidate>svg{display:none}}

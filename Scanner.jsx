@@ -91,6 +91,8 @@ export default function Scanner({onResult,initial,mode,notify,launch}){
    timer.current=setInterval(()=>{const t=Math.floor((Date.now()-time)/1000);tick(t);if(t>=20)end()},250)
   }catch{notify('Не получилось снять. Попробуйте системную камеру.')}
  }
+ const analysis=useRef(null)
+ useEffect(()=>()=>analysis.current?.abort(),[])
  async function submit(){
   if(!selected.length)return
   try{
@@ -102,10 +104,12 @@ export default function Scanner({onResult,initial,mode,notify,launch}){
     if(!active.current)return
    }
    show(false)
-   const result=await match(frames,report)
+   analysis.current?.abort()
+   analysis.current=new AbortController()
+   const result=await match(frames,report,cat,analysis.current.signal)
    const shots=await Promise.all(frames.slice(0,8).map(v=>compress(v)))
-   if(active.current)onResult({...result,shots,cat})
-  }catch(e){notify('Не удалось прочитать файл. Попробуйте JPEG, PNG или короткое видео.')}
+   if(active.current)onResult({...result,shots,cat,thread:crypto.randomUUID()})
+  }catch(e){if(active.current&&e.name!=='AbortError')notify('Не удалось прочитать файл. Попробуйте JPEG, PNG или короткое видео.')}
   finally{report('')}
  }
  const load=e=>{
@@ -141,6 +145,6 @@ export default function Scanner({onResult,initial,mode,notify,launch}){
  <button className="remove" aria-label="Убрать файл" onClick={()=>change(tiles.filter(v=>v!==t))}><X/></button>
  </div>)}</div>
  <button className="btn primary wide" disabled={!selected.length||record} onClick={submit}><ScanLine/>Распознать · {selected.length}</button></>}
- <small>Сравнение с каталогом на устройстве. В коллекцию попадут только сохранённые вами кадры.</small>
+ <small>Фото остаются на устройстве. Сравним рисунок и надписи с каталогом. Если Gemini Nano уже установлен и доступен, он поможет уточнить результат.</small>
  </>}</div>
 }

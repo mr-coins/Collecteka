@@ -4,6 +4,7 @@ import React,{useState,useRef,useEffect} from 'react'
 import {LibraryBig,Search,Settings2,Settings as Cog,UserRound,ScanLine,Upload,SlidersHorizontal,LayoutGrid,List,Bookmark,Plus,Check,X,ChevronDown,Coins,Banknote,Stamp,Watch,GalleryVerticalEnd,Medal,Award,Ticket,Badge,Amphora,Shapes,FolderPlus,FolderOpen,MessagesSquare,MessageCircle,Camera,RefreshCw,Pencil,Share2,BookOpen,Layers,ArrowUpDown,Ellipsis,ImagePlus,Copy,Clock3} from 'lucide-react'
 import catalog,{onPages,asset,base,deviceStore,loadArchive} from './runtime.js'
 import {cats,hints,search,norm} from './match.js'
+import ScanResult from './ScanResult.jsx'
 import Scanner from './Scanner.jsx'
 import {Discussion,api,useCommunity} from './Discussion.jsx'
 import {Flame,Tags,TrendingUp,Landmark,Compass,ChevronRight,MessageSquareText,BookMarked} from 'lucide-react'
@@ -70,21 +71,6 @@ function Details({r,favorite,fav,edit,discuss,notify,talk}){
  <small>{hints[r.cat]}</small>
  <div id="discussion">{discuss}</div></div>
 }
-function Matches({data,show,save,again}){
- const [term,change]=useState('')
- const found=norm(term)?catalog.filter(r=>search(r,term)).slice(0,50).map(r=>({r})):data.results
- return <div className="stack"><div className="thumbs">{data.shots.map((f,i)=><div key={i} className="thumb chosen"><Shot file={f}/></div>)}</div>
- <h3>{term?'Поиск вручную':found.length?'Похожие предметы':'Уверенного совпадения нет'}</h3>
- <small>{found.length?'Сверьте детали с образцом. Сходство с фото не подтверждает подлинность.':'Сравнение по фото охватывает часть каталога. Уточните надпись или сохраните находку.'}</small>
- {data.failed&&<small>Чтение надписей недоступно. Сравнение изображений выполнено.</small>}
- {data.letters&&<details><summary>Распознанные символы</summary><p>{data.letters.slice(0,350)}</p></details>}
- <input type="search" value={term} onChange={e=>change(e.target.value)} placeholder="Год, название или надпись"/>
- {found.map(({r,hits,visual})=><button className="candidate" key={r.id} onClick={()=>show({...r,shots:data.shots})}><Art r={r}/><div><b>{r.title}</b><small>{line(r)}</small>{hits&&<small>{visual>=.9?'Близкое сходство с эталоном':hits.length?'Надписи · '+hits.join(', '):'Похожий рисунок'}</small>}</div></button>)}
- {term&&!found.length&&<small>По вашему запросу ничего не найдено</small>}
- <div className="row wrap"><button className="btn primary grow" onClick={()=>save({shots:data.shots,cat:data.cat||11,title:term})}><Plus/>Сохранить вручную</button>
- <button className="btn" onClick={again}><Camera/>Переснять</button></div></div>
-}
-
 export default function Collecteka(){
  const [page,setPage]=useState(0),[theme,paint]=useState(0),[q,type]=useState(''),[cat,select]=useState(0),[filter,sort]=useState(noFilter),[view,layout]=useState(0),[group,folder]=useState('')
  const [book,load]=useState(blank),[guest,local]=useState(true),[ready,initialized]=useState(false),[modal,open]=useState(null),[notice,toast]=useState(''),[mobile,expand]=useState(false),[busy,wait]=useState(false)
@@ -300,7 +286,7 @@ export default function Collecteka(){
  {m==='profile'&&!ready&&<p>Загружаем профиль…</p>}
  {m==='profile'&&ready&&<div className="stack">{onPages&&<Account {...common}/>}{(!onPages||!synced()||account)&&<Profile {...common}/>}</div>}
  {m==='scan'&&<Scanner launch={modal.launch} mode={modal.mode} initial={modal.files} notify={notify} onResult={data=>manager('matches',{data})}/>}
- {m==='matches'&&<Matches data={modal.data} show={show} save={edit} again={()=>scan()}/>}
+ {m==='matches'&&<ScanResult board={board} Art={Art} data={modal.data} show={show} save={edit} again={()=>scan()}/>}
  {m==='feeds'&&<div className="stack feedMenu">{feeds.map(([k,name,Icon])=><button key={k} aria-pressed={feed===k} onClick={()=>{chooseFeed(k);sort({...filter,sort:'default'});close()}}><Icon/><span>{name}<small>{feedHints[k]||'Все категории, музейные записи и справочник'}</small></span>{k===feed&&<Check/>}</button>)}</div>}
  {m==='categories'&&<div className="row wrap">{categories.map(chip)}</div>}
  {m==='filters'&&<Filters rows={categoryRows} cat={cat} feed={feed} filter={filter} apply={v=>{sort(v);close()}}/>}

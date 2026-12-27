@@ -34,10 +34,21 @@ export function useCommunity(){
  function toggle(which,value,set){set(value);try{localStorage.setItem(channelKey(which),JSON.stringify(value))}catch{}}
  return {posts,error,refresh,sync,demo,examples:()=>toggle('club-demo',!demo,examples),following,watch:id=>toggle('club-follow',following.includes(id)?following.filter(t=>t!==id):[id,...following],follow)}
 }
+const status=p=>!p.review?'':p.review.disputes?'Есть возражения · '+p.review.disputes:p.review.sources>=2?'Ссылки на разные сайты · '+p.review.sources:'На проверке · источников '+p.review.sources
+function Evidence({id}){
+ const [image,set]=useState(''),[label,change]=useState('Посмотреть фото')
+ if(image)return <img className="evidence" src={image} alt="Фото к заявке"/>
+ return <button className="link" onClick={async()=>{
+  change('Загружаем…')
+  try{const {image}=await api(null,'/api?op=preview&id='+encodeURIComponent(id));set(image)}
+  catch{change('Не удалось загрузить. Повторить')}
+ }}>{label}</button>
+}
 export function Discussion({record,open,notify,ensure,q='',club,section='all',show,globalCat=0}){
  const {posts,error,refresh,sync,demo,examples,following,watch}=club
  const [filter,pick]=useState(section),[kind,tag]=useState(section==='ads'?'wanted':'talk'),[topic,choose]=useState(globalCat)
  const [parent,reply]=useState(null),[source,attach]=useState(false),[incognito,hide]=useState(false),[busy,wait]=useState(false),[flag,report]=useState(''),[form,write]=useState(false),[author,view]=useState(null)
+ const [verdict,judge]=useState('talk')
  const [history,readMore]=useState([]),[order,sort]=useState('new')
  const id=record?.id,box=useRef(null)
  useEffect(()=>{
@@ -59,7 +70,7 @@ export function Discussion({record,open,notify,ensure,q='',club,section='all',sh
   return {root,r,parts,cat:r?.cat||Number(root.topic)||0}
  }).filter(({parts,root,cat,r})=>
   (!topic||topic===cat)&&(!q||norm([r?.title,root.title,...parts.map(v=>v.body)].join(' ')).includes(norm(q)))&&
-  (filter==='all'||filter==='comments'&&parts.some(t=>!trade(t)&&!t.parent)||filter==='ads'&&parts.some(trade)||filter==='questions'&&parts.some(t=>!t.parent&&!trade(t)&&!parts.some(p=>p.parent===t.id))||filter==='follow'&&following.includes(root.thread)||filter==='sources'&&parts.some(p=>p.source)||filter==='mine'&&parts.some(p=>p.me)))
+  (filter==='all'||filter==='review'&&parts.some(p=>p.kind==='identify'&&p.review)||filter==='comments'&&parts.some(t=>!trade(t)&&!t.parent)||filter==='ads'&&parts.some(trade)||filter==='questions'&&parts.some(t=>!t.parent&&!trade(t)&&!parts.some(p=>p.parent===t.id))||filter==='follow'&&following.includes(root.thread)||filter==='sources'&&parts.some(p=>p.source)||filter==='mine'&&parts.some(p=>p.me)))
  if(order==='best')data.sort((a,b)=>Number(!!a.root.demo)-Number(!!b.root.demo)||b.parts.length-a.parts.length)
  async function act(body,fn){
   if(busy)return
@@ -71,11 +82,12 @@ export function Discussion({record,open,notify,ensure,q='',club,section='all',sh
   const fields=Object.fromEntries(new FormData(e.currentTarget))
   if(!fields.body.trim()||(!id&&!fields.title.trim())){notify('Добавьте текст');return}
   const thread=id||crypto.randomUUID()
-  act({...fields,op:'post',thread,kind:parent?'talk':kind,topic:String(record?.cat||fields.topic||'general'),title:record?.title||fields.title,incognito,parent:parent?.id},()=>{
+  act({...fields,op:'post',thread,kind:parent?verdict:kind,topic:String(record?.cat||fields.topic||'general'),title:record?.title||fields.title,incognito,parent:parent?.id},()=>{
    reply(null);attach(false);write(false);pick('all');hide(false);if(!id)open({id:thread,title:fields.title,cat:Number(fields.topic),discussion:true})
   })
  }
- function compose(p){
+ function compose(p,review='talk'){
+  judge(review);attach(review!=='talk')
   reply(p||null);write(true)
   requestAnimationFrame(()=>{box.current?.scrollIntoView({block:'center'});box.current?.focus()})
  }
@@ -83,10 +95,13 @@ export function Discussion({record,open,notify,ensure,q='',club,section='all',sh
   const active=author===p.id
   return <article className={'post '+(p.parent?'indent':'')} key={p.id}>
    <div className="row wrap"><button className="link" disabled={!p.profile} onClick={()=>view(active?null:p.id)}><UserRound/>{p.name}</button>
-   <small>{time(p)}</small>{!p.parent&&<span className="kind">{kinds[p.kind]||kinds.talk}</span>}</div>
+   <small>{time(p)}</small>{(!p.parent||['support','dispute'].includes(p.kind))&&<span className="kind">{({support:'Подтверждение',dispute:'Возражение'})[p.kind]||kinds[p.kind]||kinds.talk}</span>}</div>
    {p.profile&&active&&<div className="box stack"><small>Коллекционер · {p.profile.code.slice(0,8)}</small>{p.profile.bio}{p.profile.links?.map(l=><a key={l} href={l} target="_blank" rel="noreferrer">{l}</a>)}</div>}
    {p.parent&&!p.demo&&<blockquote>{list.find(i=>i.id===p.parent)?.body.slice(0,125)||'Ответ на комментарий'}</blockquote>}
+   {p.hasPhoto&&<Evidence id={p.id}/>}
+   {p.review&&<div className="reviewNote">{status(p)}</div>}
    <p>{p.body}</p>{p.source&&<a target="_blank" rel="noreferrer nofollow" href={p.source}><BookOpen/>{new URL(p.source).hostname}</a>}
+   {p.review&&!p.me&&<div className="row wrap"><button className="link" onClick={()=>compose(p,'support')}>Подтвердить источником</button><button className="link" onClick={()=>compose(p,'dispute')}>Возразить</button></div>}
    {!p.demo&&<div className="row actions">
    {[1,-1].map((n,i)=><React.Fragment key={n}>{i===1&&<b title="Оценки с учётом репутации в разделе">{p.score}</b>}<button className={p.vote===n?'active':''} disabled={p.me||busy} aria-label={i?'Не полезно':'Полезно'} aria-pressed={p.vote===n} onClick={()=>act({op:'vote',id:p.id,direction:p.vote===n?0:n})}>{i?<ThumbsDown/>:<ThumbsUp/>}</button></React.Fragment>)}
    <button onClick={()=>compose(p)}><Reply/>Ответить</button>
@@ -100,17 +115,18 @@ export function Discussion({record,open,notify,ensure,q='',club,section='all',sh
  <div className="row"><button className="icon" aria-label="Обновить обсуждения" disabled={sync} onClick={refresh}><RefreshCw className={sync?'spin':''}/></button>
  <button className="btn primary" onClick={()=>form?write(false):compose()}>{form?'Отмена':<><Plus/>{id?filter==='ads'?'Объявление':'Написать':'Новая тема'}</>}</button></div></div>
  {id&&record.src&&show&&<button className="link" onClick={()=>show(record)}><BookOpen/>Карточка предмета</button>}
- {!form&&<><div className="row wrap clubTabs">{Object.entries(id?{all:'Все',comments:'Комментарии',ads:'Объявления'}:{all:'Лента',questions:'Без ответа',ads:'Объявления',sources:'С источниками',follow:'Подписки',mine:'Мои'}).map(([k,v])=><button key={k} aria-pressed={filter===k} className={filter===k?'active':''} onClick={()=>{pick(k);tag(k==='ads'?'wanted':'talk')}}>{v}</button>)}</div>
+ {!form&&<><div className="row wrap clubTabs">{Object.entries(id?{all:'Все',comments:'Комментарии',ads:'Объявления'}:{all:'Лента',review:'На проверке',questions:'Без ответа',ads:'Объявления',sources:'С источниками',follow:'Подписки',mine:'Мои'}).map(([k,v])=><button key={k} aria-pressed={filter===k} className={filter===k?'active':''} onClick={()=>{pick(k);tag(k==='ads'?'wanted':'talk')}}>{v}</button>)}</div>
  {!id&&<div className="row"><select value={topic} aria-label="Раздел обсуждений" onChange={e=>choose(Number(e.target.value))}>{cats.map((c,i)=><option key={i} value={i}>{i?c:'Все разделы'}</option>)}</select>
  <select value={order} aria-label="Порядок тем" onChange={e=>sort(e.target.value)}><option value="new">По активности</option><option value="best">Больше ответов</option></select></div>}</>}
  {error&&<p role="alert">{error}</p>}
  {form&&<form className="box stack writePost" onSubmit={send}>
  {!id&&<><input name="title" placeholder="Название темы или лота" required maxLength={128}/><select name="topic" aria-label="Категория обсуждения" defaultValue={topic}>{cats.map((v,i)=><option value={i||'general'} key={v}>{i?v:'Общая тема'}</option>)}</select></>}
- {parent?<button type="button" className="link" onClick={()=>reply(null)}>Ответ для {parent.name} · отменить</button>:<select aria-label="Тип публикации" value={kind} onChange={e=>tag(e.target.value)}>{Object.entries(kinds).map(([k,v])=><option value={k} key={k}>{v}</option>)}</select>}
+ {parent?<button type="button" className="link" onClick={()=>reply(null)}>{verdict==='support'?'Подтверждение':verdict==='dispute'?'Возражение':'Ответ'} для {parent.name} · отменить</button>:<select aria-label="Тип публикации" value={kind} onChange={e=>tag(e.target.value)}>{Object.entries(kinds).map(([k,v])=><option value={k} key={k}>{v}</option>)}</select>}
  {trade({kind})&&<small>Только поиск и обмен. Не указывайте платёжные данные и домашний адрес. Денежные сделки здесь не проводятся.</small>}
  <textarea ref={box} rows={3} name="body" placeholder={kind==='identify'?'Что видно на обеих сторонах? Укажите размер, вес и надписи, если известны.':kind==='price'?'Уточните состояние и приложите результаты сопоставимых продаж.':'Наблюдение, вопрос или уточнение…'} maxLength={3000} required/>
- {source&&<input name="source" type="url" placeholder="https://… Ссылка на источник" maxLength={980}/>}
- <div className="row wrap"><button type="button" className="link" onClick={()=>attach(!source)}><Link/>{source?'Убрать ссылку':'Источник'}</button>
+ {parent&&verdict!=='talk'&&<small>Поясните, что совпадает или отличается. Приложите ссылку на каталог или архив. Учитывается последний ответ участника. Количество источников не гарантирует подлинность.</small>}
+ {source&&<input required={!!parent&&verdict!=='talk'} name="source"  type="url" placeholder="https://… Ссылка на источник" maxLength={980}/>}
+ <div className="row wrap"><button type="button" className="link" disabled={!!parent&&verdict!=='talk'} onClick={()=>attach(!source)}><Link/>{source?'Убрать ссылку':'Источник'}</button>
  <label className="check"><input type="checkbox" checked={incognito} onChange={e=>hide(e.target.checked)}/>Инкогнито</label>
  <button className="btn primary push" disabled={busy}><Send/>Отправить</button></div>
  <small>{incognito?'В этой теме у вас будет отдельный псевдоним. Сервис сохраняет связь с профилем для модерации.':'Сообщение будет видно всем. Без облачного профиля имя — Коллекционер.'}</small>
@@ -121,7 +137,7 @@ export function Discussion({record,open,notify,ensure,q='',club,section='all',sh
   const head=parts[0]
   if(!id)return <button key={root.id} className="clubRow" onClick={()=>open(r||{id:root.thread,title:root.title,cat},filter==='ads'?'ads':'all')}>
   <span className="clubMeta">{root.demo&&<span className="sample">Пример</span>} {cats[cat]||'Общее'} · {kinds[root.kind]||kinds.talk} <span className="push row"><MessageCircle/>{parts.length}</span></span>
-  <strong>{root.demo?root.title:r?.title||root.title}</strong><span className="snippet">{head.body}</span><small>{head.name} · {root.demo?r?.title:time(head)}</small></button>
+  <strong>{root.demo?root.title:r?.title||root.title}</strong>{root.review&&<span className="reviewNote">{status(root)}{root.hasPhoto?' · с фото':''}</span>}<span className="snippet">{head.body}</span><small>{head.name} · {root.demo?r?.title:time(head)}</small></button>
   const skim=parts.filter(p=>!p.parent||!parts.some(t=>t.id===p.parent)).filter(p=>filter==='all'||trade(p)===(filter==='ads'))
   const shown=[]
   function append(p){if(shown.includes(p))return;shown.push(p);parts.filter(t=>t.parent===p.id).sort((a,b)=>a.created-b.created).forEach(append)}

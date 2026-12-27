@@ -1,7 +1,9 @@
 import {findText} from './discover.js'
-import catalog,{asset} from './runtime.js'
+import catalog,{asset,loadArchive} from './runtime.js'
 import patterns from './patterns.json'
-import {fingerprint,compare} from './fingerprint.js'
+import {objectBox,compareLibrary,rankScans,tokens} from './vision.js'
+import {nanoStatus,localVision} from './intelligence.js'
+import {fingerprint} from './fingerprint.js'
 
 export const cats=['Все','Монеты','Банкноты','Марки','Часы','Карточки','Медали','Ордена','Жетоны','Значки','Антиквариат','Другое']
 export const hints=[
@@ -59,35 +61,92 @@ export async function readFrame(url,video=false){
   return out
  }finally{v.removeAttribute('src');v.load()}
 }
-async function lettering(frames){
+async function lettering(frames,signal){
  if(!window.Tesseract)await new Promise((ok,no)=>{
   const s=document.createElement('script');s.onload=ok;s.onerror=no;s.src=asset('ocr/tesseract.min.js');document.head.append(s)
  })
  let w
+ const cancel=()=>{if(w){w.terminate();w=null}}
+ signal.addEventListener('abort',cancel,{once:true})
  try{
   const root=new URL(asset('ocr/'),location.origin).href
-  w=await window.Tesseract.createWorker('eng',1,{workerPath:root+'worker.min.js',workerBlobURL:false,corePath:root+'tesseract-core-lstm.js',langPath:root,gzip:false,errorHandler:()=>{}})
+  w=await window.Tesseract.createWorker(['eng','rus'],1,{workerPath:root+'worker.min.js',workerBlobURL:false,corePath:root+'tesseract-core-lstm.js',langPath:root,gzip:false,errorHandler:()=>{}})
+  signal.throwIfAborted()
   await w.setParameters({tessedit_pageseg_mode:'11'})
-  let message=''
-  for(const f of frames.slice(0,3))message+=' '+(await w.recognize(frame(f,1100))).data.text
-  return message.trim()
- }finally{if(w)await w.terminate()}
+  let lines=[]
+  for(const f of frames.slice(0,4)){
+   signal.throwIfAborted()
+   const data=(await w.recognize(frame(f,1100),{},{text:true,blocks:true})).data
+   const words=data.blocks?.flatMap(b=>b.paragraphs.flatMap(p=>p.lines.flatMap(l=>l.words)))||[]
+   lines.push(words.length?words.filter(x=>x.confidence>=42).map(x=>x.text).join(' '):data.confidence>50?data.text:'')
+  }
+  return lines.join(' ').trim().slice(0,600)
+ }finally{signal.removeEventListener('abort',cancel);cancel()}
 }
-export async function match(frames,report){
- report('Сравниваем изображения')
- const extra=await timeout(fetch(asset('supplement.json')).then(r=>r.json()),3000).catch(()=>({}))
- const refs={...patterns,...extra}
- const samples=frames.flatMap(f=>[0,1,.85,.65,.5,.35,.27,.24,.2].map(z=>fingerprint(frame(f,96,z).getContext('2d').getImageData(0,0,96,96).data))).filter(Boolean)
- const rows=catalog.filter(r=>r.origin!=='The Met'&&r.origin!=='Cleveland Museum of Art').map(r=>({r,visual:Math.max(0,...(refs[r.id]||[]).flatMap(v=>samples.map(s=>compare(s,v))))}))
- let letters='',failed=false
- if(samples.length&&!rows.some(x=>x.visual>=.9)){
-  report('Читаем надписи на устройстве')
-  try{letters=await timeout(lettering(frames),24000)}catch{failed=true}
+function pixels(f){
+ return f.getContext('2d',{willReadFrequently:true}).getImageData(0,0,f.width,f.height).data
+}
+export function isolate(f){
+ const small=frame(f,160)
+ const box=objectBox(pixels(small),small.width,small.height)
+ if(!box)return f
+ const d=Math.round(Math.min(f.width,f.height)*box.side*1.03)
+ const c=document.createElement('canvas')
+ c.width=c.height=d
+ const ctx=c.getContext('2d')
+ ctx.fillStyle='white';ctx.fillRect(0,0,d,d)
+ ctx.drawImage(f,Math.round(d/2-box.x*f.width),Math.round(d/2-box.y*f.height))
+ return c
+}
+function signatures(f,crop){
+ const prints=[0,1,.85,.65,.5,.35,.27,.24,.2].map(z=>fingerprint(pixels(frame(f,96,z))))
+ const small=frame(crop,96)
+ const c=document.createElement('canvas');c.width=c.height=96
+ const ctx=c.getContext('2d',{willReadFrequently:true})
+ for(const angle of [0,90,180,270,-9,9]){
+  ctx.fillStyle='white';ctx.fillRect(0,0,96,96)
+  ctx.save();ctx.translate(48,48);ctx.rotate(angle*Math.PI/180);ctx.drawImage(small,-48,-48);ctx.restore()
+  prints.push(fingerprint(pixels(c)))
  }
- const words=[...new Set(norm(letters).split(' ').filter(w=>w.length>3&&!['with','this','that','from'].includes(w)))]
- const results=rows.map(({r,visual})=>{
-  const terms=content(r).split(' '),hits=words.filter(w=>terms.includes(w))
-  return {r,visual,hits,rank:visual+Math.min(.28,hits.length*.08)}
- }).filter(x=>x.visual>=.785||x.hits.length>=2||x.hits.length===1&&x.visual>.69).sort((a,b)=>b.rank-a.rank).slice(0,3)
- return {letters,failed,results}
+ return prints.filter(Boolean)
+}
+export async function match(frames,report,cat,signal){
+ report('Выделяем предмет на фото')
+ const preload=Promise.all([
+  timeout(loadArchive(),7500).catch(()=>0),
+  timeout(fetch(asset('reference-archive.json')).then(r=>r.json()),6000).catch(()=>({})),
+  nanoStatus()
+ ])
+ const objects=[],samples=new Set()
+ for(const f of frames){
+  signal.throwIfAborted()
+  await new Promise(resolve=>setTimeout(resolve,0))
+  const crop=isolate(f)
+  objects.push(crop)
+  for(const key of signatures(f,crop))samples.add(key)
+ }
+ const [archive,more,nano]=await preload
+ signal.throwIfAborted()
+ const refs={...patterns,...more}
+ const rows=cat?catalog.filter(r=>r.cat===cat):catalog
+ const selected=Object.fromEntries(rows.filter(r=>refs[r.id]).map(r=>[r.id,refs[r.id]]))
+ const coverage={archive:!!archive,images:Object.keys(selected).length,records:rows.length,frames:frames.length,crops:objects.filter((c,i)=>c!==frames[i]).length}
+ report('Сравниваем с эталонами · '+coverage.images)
+ const visuals=compareLibrary([...samples],selected)
+ let results=rankScans(rows,'',visuals),letters='',failed=false,ai=null,tried=false
+ const strong=results[0]?.visual>=.9
+ const focused=await Promise.all(objects.slice(0,2).map(c=>compress(frame(c,1050))))
+ if(!strong&&samples.size){
+  report('Читаем надписи · '+coverage.records.toLocaleString('ru')+' записей')
+  const controller=new AbortController()
+  try{letters=await timeout(lettering(objects,AbortSignal.any([signal,controller.signal])),17000)}catch{failed=true}
+  finally{controller.abort()}
+  signal.throwIfAborted()
+  if(nano==='available'){
+   tried=true;report('Gemini Nano · анализ на устройстве')
+   try{ai=await localVision(focused,signal)}catch{}
+  }
+  results=rankScans(rows,[letters,ai?.title,ai?.year,ai?.legend].join(' '),visuals)
+ }
+ return {letters:tokens(letters).length?letters:'',failed,results,coverage,strong,nano,ai,tried,focused,blank:!samples.size}
 }

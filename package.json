@@ -1,7 +1,27 @@
 {
- "name":"collecteka","version":"0.2.0","private":true,"type":"module",
- "engines":{"node":">=22.13.0"},
- "scripts":{"dev":"vite","build":"vite build","build:pages":"vite build --mode pages && node check-pages.js","test":"node --test web.test.js camera.test.js discovery.test.js"},
- "dependencies":{"react":"19.2.6","react-dom":"19.2.6","lucide-react":"1.31.0"},
- "devDependencies":{"vite":"8.0.13","fflate":"0.8.2"}
+ "name": "collecteka",
+ "version": "0.3.0-dev.1",
+ "private": true,
+ "type": "module",
+ "engines": {
+  "node": ">=22.13.0"
+ },
+ "scripts": {
+  "dev": "vite",
+  "build": "vite build",
+  "build:pages": "vite build --mode pages && node check-pages.js",
+  "references": "node references.js",
+  "test": "node --test web.test.js camera.test.js discovery.test.js vision.test.js"
+ },
+ "dependencies": {
+  "lucide-react": "1.31.0",
+  "react": "19.2.6",
+  "react-dom": "19.2.6"
+ },
+ "devDependencies": {
+  "@tesseract.js-data/rus": "1.0.0",
+  "fflate": "0.8.2",
+  "sharp": "0.34.5",
+  "vite": "8.0.13"
+ }
 }

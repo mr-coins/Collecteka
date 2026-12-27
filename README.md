@@ -8,6 +8,15 @@
 
 Поиск, сканирование и чтение доступны без регистрации. Фото хранятся в браузере. В профиле можно подключить облачную копию записей, коллекций и закладок и войти на другом устройстве по одноразовому коду. В сообщениях можно использовать псевдоним. Примеры обсуждений отмечены и исключены из статистики.
 
+## Распознавание · 0.3.0-dev.1
+
+1. Укажите категорию или оставьте автоопределение. Сделайте два снимка одного предмета при рассеянном свете. Выберите кадры для анализа.
+2. Сравнение идёт локально. Алгоритм выделяет контур, сравнивает разные масштабы и повороты, распознаёт кириллицу и латиницу. В «Где искали» показана фактическая область поиска. Наличие карточки в архиве не означает, что у неё есть фото.
+3. На совместимых устройствах уже загруженный [Gemini Nano](https://developer.chrome.com/docs/ai/prompt-api) анализирует до двух кадров при слабом совпадении. Загрузка модели требует действия пользователя. На телефоне можно вручную передать вопрос и до двух фото через системное меню, если оно доступно. Для обычного поиска в Википедии уходит только текст. Облачного ключа Gemini и платных вызовов нет.
+4. Неизвестный предмет можно сохранить в личную коллекцию или отправить на проверку. После явной публикации запись доступна в обсуждениях. Только один выбранный снимок в уменьшенном виде может стать публичным. Учитываются последние ответы других участников с источниками. Совпадающие домены объединяются, возражения видны отдельно. Записи не становятся музейными фактами автоматически.
+
+The dev API runs independently at https://collecteka-dev-api.chaossliders.chatgpt.site . Apply migration 0001 before promoting. CI runs `npm run references` after the dev Pages build, indexing eligible CC0 records from Cleveland, prioritising coins, with a time cap, retry on subsequent builds and reuse of validated public comparison bits. Verify the live counts in [dev/version.json](https://mr-coins.github.io/Collecteka/dev/version.json). Private images do not feed the build.
+
 ## GitHub Pages
 
 [Launch Collecteka](https://mr-coins.github.io/Collecteka/). The app works without a ChatGPT account. Photo analysis runs locally. A separate [community API](https://collecteka-community.chaossliders.chatgpt.site/) serves shared comments and optional private metadata sync. A new synchronized profile starts with a copy of local metadata. Guest photos stay on their original device. A link code grants access to a second browser for one use within five minutes. Sessions expire in 90 days. Before signing out, connect another device and export your records. Profile fields may be left blank. Sources and posts are public. Subscriptions and display choices are browser-local. The feed shows up to 250 recent posts. Listings are requests and swaps only. Prices show past sales in their original currency.
@@ -16,9 +25,9 @@ The API source, migration, dependency lock and regression tests are included in 
 
 ### Museum data
 
-15,173 selected catalogue records from [The Met](https://github.com/metmuseum/openaccess) and [Cleveland Museum of Art](https://github.com/ClevelandMuseumArt/openaccess) are bundled in museum.zip. Rebuild with `python museum.py MetObjects.csv data.csv` using the original open access files. The import excludes inverted date intervals. Catalogue labels can include untranslated original titles, maker attributions and approximate production ranges. Each record points to its museum page. Cleveland images are loaded from the museum CDN when available. A record without an image displays its inventory number. Reference types are distinct from personal specimens. The museum import does not imply new visual fingerprints or sale prices.
+15,173 selected catalogue records from [The Met](https://github.com/metmuseum/openaccess) and [Cleveland Museum of Art](https://github.com/ClevelandMuseumArt/openaccess) are bundled in museum.zip. Rebuild with `python museum.py MetObjects.csv data.csv` using the original open access files. The import excludes inverted date intervals. Catalogue labels can include untranslated original titles, maker attributions and approximate production ranges. Each record points to its museum page. Cleveland images are loaded from the museum CDN when available. A record without an image displays its inventory number. Reference types are distinct from personal specimens. The museum import does not imply sale prices.
 
-Run `npm ci`, `npm test` and `npm run build:pages` to produce and check the public build. Main branch deployments publish only `dist/` at `/Collecteka/`.
+Run `npm ci`, `npm test` and `COLLECTEKA_CHANNEL=dev npm run build:pages` to produce and check the public build. Main branch deployments publish only `dist/` at `/Collecteka/`.
 
 Collecteka helps collectors identify and catalogue objects from photos and video, check historical sales and discuss evidence. The interface is in Russian. The web app covers coins, banknotes, stamps, watches, trading cards, medals, orders, tokens, pins, antiques and other objects.
 
@@ -39,7 +48,7 @@ Use `npm run build` to generate browser files. The output still needs an API for
 ## Features
 
 - Camera or file selection, up to eight files for the same object. Choose which files to include. Supported devices expose autofocus, exposure, zoom or flashlight controls. For video, analysis uses sampled stills. At most eight processed images are retained per item.
-- Local comparison of image features with catalogue references, with a local English Tesseract model for Latin lettering. Search also accepts Russian descriptions, dates and aliases. The pilot photo set is based on the initial reference set, 19 public reference photographs and 11 linked sale records. No private reference photographs ship with this checkout.
+- Local comparison of image features with catalogue references, with local English and Russian Tesseract models. Search also accepts Russian descriptions, dates and aliases. The pilot photo set is based on the initial reference set, 19 public reference photographs and 11 linked sale records. No private reference photographs ship with this checkout.
 - A match is a research lead. There is no validated accuracy percentage, appraisal or authentication service. Photographic comparisons are sensitive to angle, lighting, framing and condition. Check the details and original sources before choosing a candidate.
 - Separate personal specimens, collections, shared tags, bookmarks, optional profiles, manual estimates and price history. Refresh compares against the latest curated market file supplied with the app. It does not crawl live auctions. Mixed currencies remain separate.
 - Conversations, anonymous thread aliases, replies, citations, weighted votes and flags. Comments are shared with readers of that deployment. Local builds have their own discussions. Incognito hides the public identity but the server retains the account link. No commerce, seller verification, payments or automatic verdicts are enabled.
